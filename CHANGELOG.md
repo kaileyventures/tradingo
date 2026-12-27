@@ -3,5 +3,10 @@
 ## Unreleased
 
 ### Added
-- Tradingo chart website: canvas chart, drawing tools with flyout favourites, candle timer, chart settings, EMA/RSI/ICT/killzones, OANDA proxy + Binance + Yahoo fallback.
-- Mobile PWA: installable app, standalone, safe-area, no touch highlights, pinch zoom.
+- Own chart UI: canvas engine, symbol search with exchange list, drawing flyout, draggable favourites, candle timer, settings, EMA/RSI/ICT/killzones off by default.
+- 16 crypto exchanges real-time websocket or 1s polling, forex/gold OANDA proxy, all 19 + custom timeframes.
+- Dark/light bot candle colours, mobile PWA install, pinch price squeeze.
+
+### Fixed
+- Removed third-party chart library completely, own code only.
+- No delayed source, no silent fallback, honest no-data.

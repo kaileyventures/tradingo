@@ -1,8 +1,11 @@
 # Roadmap
 
-- [x] Chart, drawing, flyout favourites, candle timer, settings
-- [x] OANDA proxy (Cloudflare secret), Binance, Yahoo fallback
-- [ ] Deploy Cloudflare Pages after preview approval
-- [ ] Bot settings sync, price alerts, multi-chart layout, replay
+- [x] Own canvas chart, drawing, flyout favourites, candle timer, settings
+- [x] 16 crypto exchanges real-time, forex/gold OANDA proxy, no delayed source
+- [x] All 19 + custom timeframes, dark/light bot candles
+- [x] Mobile PWA installable, pinch zoom, price squeeze
+- [x] Deploy Cloudflare Pages, live https://tradingo.pages.dev
+- [ ] OANDA token in Cloudflare secret
 - [ ] tradingo.eu.org domain after approval
-- [x] Mobile PWA installable, pinch zoom
+- [ ] Bot settings sync, price alerts, multi-chart layout, replay
+- [ ] UI polish pass
