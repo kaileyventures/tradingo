@@ -8,7 +8,7 @@
 - Default chart `BINANCE:BTCUSDT`, clean chart, no indicator loaded by default.
 - 16 crypto exchanges real-time, WebSocket where supported, 1 second polling for the rest: Binance, Bybit, OKX, KuCoin, Coinbase, Kraken, Bitstamp, Gate.io, MEXC, Bitget, HTX, BingX, Crypto.com, Bitfinex, Gemini, Upbit.
 - Forex, metals and oil through the OANDA proxy in `functions/api/candles.ts`. Token pending in Cloudflare, honest no-data until then.
-- All 19 timeframes plus custom (`7m`, `25m`, `5h`, `3d`), folded accurately from base candles.
+- All 19 timeframes plus seconds (`1S` to `45S`) and custom (`7s`, `7m`, `25m`, `5h`, `3d`), folded accurately from base candles, no fake bars.
 - Dark and light themes with bot candle colours. Dark cyan/pink, light teal/red.
 - Tradingo logo, white on dark, black on light. New app icon, white mark on dark navy tile.
 - Installable PWA, app feel on mobile, tiny install button on the side.
@@ -20,10 +20,9 @@
 - Third-party logo hidden in the chart, Tradingo mark in its place.
 
 ### Improved
-- Own canvas chart engine kept in repo, modules stay modular, one module one job.
+- Dead modules deleted at the owner's approval: `chart`, `feed`, `drawing`, `favourites`, `indicators`, `settings`, `watchlist`, `data`. Only the live `tv` module remains, one module one job.
 - Docs updated across README, ROADMAP and `.planning`, graphify log re-checked 2026-12-28.
 
 ### In progress
-- Seconds timeframes (`1s` to `45s`, custom like `7s`), not live yet, accuracy check first.
 - tradingo.eu.org domain applied, approval pending.
 - README screenshot waiting on a real phone screenshot.

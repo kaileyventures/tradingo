@@ -6,14 +6,14 @@
 - [x] Default chart `BINANCE:BTCUSDT`, clean chart, no default indicator
 - [x] 16 crypto exchanges real-time, WebSocket or 1 second polling, no delayed source
 - [x] Forex, metals, oil OANDA proxy built, honest no-data until token lands
-- [x] All 19 timeframes plus custom, accurate folding
+- [x] All 19 timeframes plus seconds and custom, accurate folding
+- [x] Dead modules deleted, only live `tv` module remains
 - [x] Dark and light bot candle colours, theme toggle saved
 - [x] Tradingo logo theme aware, white on dark, black on light
 - [x] New app icon, installable PWA, tiny side install button
 - [x] Module map, GSD core, graphify log in README
 
 ## In progress
-- [ ] Seconds timeframes `1s` to `45s` plus custom, accuracy check before live
 - [ ] Phone check: custom TF, theme, install button, logo, Binance data in India
 
 ## Next
