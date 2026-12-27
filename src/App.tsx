@@ -15,7 +15,7 @@ export default function App(){
   return()=>window.removeEventListener('tradingo-installable',f)},[]);
  return <div className={"app tvapp "+theme}>
   <TvChart theme={theme}/>
-  <div className="brandwrap"></div>
+  <div className="brandwrap"><svg className="brandlogo" viewBox="-8 0 264 256" role="img" aria-label="Tradingo"><rect x="-2" y="54" width="90" height="54" fill="currentColor"/><path d="M238 52H192A116 116 0 0 0 76 168v68h58v-68a58 58 0 0 1 58-58h46V52z" fill="currentColor"/></svg></div>
   <div className="devfoot">Developed by Yallah Habibi</div>
   <button className="themebtn" title={theme==='dark'?'Light theme':'Dark theme'}
    aria-label={theme==='dark'?'Light theme':'Dark theme'} onClick={toggleTheme}>
