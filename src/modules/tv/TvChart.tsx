@@ -43,7 +43,7 @@ export default function TvChart({theme}:{theme:ChartTheme}){
  const[customs,setCustoms]=useState<string[]>(loadCustoms);
  const[overlayBtn,setOverlayBtn]=useState(false);
  const pending=useRef<string|null>(null);const widgetRef=useRef<WidgetApi|undefined>(undefined);
- const lastSymbol=useRef('XAUUSD');const lastRes=useRef('15');
+ const lastSymbol=useRef('BINANCE:BTCUSDT');const lastRes=useRef('15');
  const askCustom=()=>{const input=prompt('Custom timeframe likho, jiven 7m, 25m, 2h, 5h, 3d, 2w');
   if(!input)return;const res=parseCustomTf(input);
   if(!res){alert('Samajh ni aaya. 7m, 25m, 2h, 5h, 3d, 2w wangu likho.');return}
@@ -71,7 +71,7 @@ export default function TvChart({theme}:{theme:ChartTheme}){
     loading_screen:{backgroundColor:c.bg,foregroundColor:c.up},
     enabled_features:['study_templates','save_chart_properties_to_local_storage'],
     disabled_features:['order_panel','trading_account_manager','header_compare','create_volume_indicator_by_default'],
-    load_last_chart:!pending.current,auto_save_delay:5,
+    load_last_chart:false,auto_save_delay:5,
     custom_css_url:'data:text/css,'+encodeURIComponent(
      'a[href*="tradingview.com"],.tv-chart-logo,[class*="tv-logo"],[class*="chart-logo"],[class*="logo-"]{display:none!important;visibility:hidden!important;opacity:0!important}'),
     favorites:{intervals:[...RESOLUTIONS,...customs.filter(c=>!RESOLUTIONS.includes(c))],chartTypes:['Candles']},
