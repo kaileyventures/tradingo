@@ -50,7 +50,7 @@ export default function TvChart(){
     disabled_features:['order_panel','trading_account_manager','header_compare','create_volume_indicator_by_default'],
     load_last_chart:!pending.current,auto_save_delay:5,
     custom_css_url:'data:text/css,'+encodeURIComponent(
-     'a[href*="tradingview.com"],.tv-chart-logo,[class*="tv-logo"],[class*="chart-logo"]{display:none!important}'),
+     'a[href*="tradingview.com"],.tv-chart-logo,[class*="tv-logo"],[class*="chart-logo"],[class*="logo-"]{display:none!important;visibility:hidden!important;opacity:0!important}'),
     favorites:{intervals:[...RESOLUTIONS,...customs.filter(c=>!RESOLUTIONS.includes(c))],chartTypes:['Candles']},
     overrides:{
      'paneProperties.background':'#111521','paneProperties.backgroundType':'solid',
