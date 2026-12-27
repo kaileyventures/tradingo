@@ -85,59 +85,120 @@ Deploy: Cloudflare Pages, connected to this repo, `main` branch auto-deploys. Bu
 
 ## Module map
 
+### How data moves
+
+```mermaid
+flowchart LR
+    User([User]) --> Index[index.html<br/>app shell, PWA meta]
+    Index --> Main[src/main.tsx<br/>entry, install prompt, service worker]
+    Main --> App[src/App.tsx<br/>layout, theme, logo, install]
+    App --> TvChart[src/modules/tv/TvChart.tsx<br/>chart embed, themes, custom TF]
+    TvChart --> Datafeed[src/modules/tv/datafeed.ts<br/>symbol resolve, bars, subscribe]
+    Datafeed --> Exchanges[src/modules/tv/exchanges.ts<br/>16 crypto adapters, REST history]
+    Datafeed --> Stream[src/modules/tv/stream.ts<br/>WebSocket and polling live bars]
+    Datafeed --> Fold[src/modules/tv/fold.ts<br/>timeframe folding, custom TF parsing]
+    Datafeed --> Proxy[functions/api/candles.ts<br/>OANDA proxy, server-side token]
+    Proxy --> OANDA[OANDA<br/>forex, metals, oil]
+    Exchanges --> Crypto[Crypto exchanges<br/>real-time REST]
+    Stream --> Live[Crypto live feeds<br/>WebSocket or 1 second polling]
+    App -. dark or light theme .-> TvChart
+    App -. logo and tiny install button .-> User
+    Public[public/<br/>manifest, service worker, icons] -. PWA .-> Main
+```
+
+### Modules
+
+| Module | Job | Files | Status |
+|---|---|---|---|
+| App shell | Entry, layout, theme toggle, Tradingo logo, install button, global styles | `index.html`, `src/main.tsx`, `src/App.tsx`, `src/styles.css`, `src/vite-env.d.ts` | Live |
+| `tv` | Live chart embed, symbol resolve, history bars, live subscribe, custom timeframes, bot candle themes | `src/modules/tv/TvChart.tsx`, `src/modules/tv/datafeed.ts`, `src/modules/tv/exchanges.ts`, `src/modules/tv/stream.ts`, `src/modules/tv/fold.ts` | Live |
+| `chart` | Own canvas engine with pan, pinch, price squeeze, top bar, bottom bar and right rail | `src/modules/chart/ChartCanvas.tsx`, `src/modules/chart/TopBar.tsx`, `src/modules/chart/BottomBar.tsx`, `src/modules/chart/RightRail.tsx` | Kept in repo |
+| `feed` | Own feed layer for the canvas engine: search, fetch, subscribe, folding | `src/modules/feed/feed.ts`, `src/modules/feed/exchanges.ts`, `src/modules/feed/stream.ts`, `src/modules/feed/fold.ts` | Kept in repo |
+| `drawing` | Drawing tool definitions, flyout toolbar, SVG icons, fib levels | `src/modules/drawing/LeftToolbar.tsx`, `src/modules/drawing/ToolIcon.tsx`, `src/modules/drawing/tools.ts`, `src/modules/drawing/types.ts` | Kept in repo |
+| `favourites` | Draggable icon-only favourites bar for the own canvas engine | `src/modules/favourites/FavouritesBar.tsx` | Kept in repo |
+| `indicators` | EMA, RSI, ICT zones and killzone calculations for the own canvas engine | `src/modules/indicators/calc.ts` | Kept in repo |
+| `settings` | Own canvas settings store, bot candle colours and settings panel | `src/modules/settings/store.ts`, `src/modules/settings/SettingsPanel.tsx` | Kept in repo |
+| `watchlist` | Watchlist panel for the own canvas engine | `src/modules/watchlist/Watchlist.tsx` | Kept in repo |
+| `data` | Shared candle types and symbol or price formatting helpers | `src/modules/data/types.ts`, `src/modules/data/symbols.ts` | Kept in repo |
+| `functions` | Cloudflare Pages Function proxy for OANDA forex, metals and oil candles | `functions/api/candles.ts` | Live |
+| `public` | PWA manifest, service worker and app icons | `public/manifest.webmanifest`, `public/sw.js`, `public/icon.svg`, `public/icon-192.png`, `public/icon-512.png`, `public/icon-maskable-512.png` | Live |
+| `assets` | Tradingo logo used at the top of this README | `assets/logo.svg` | Live |
+| `planning` | GSD core project notes, current state, roadmap and changelog | `.planning/PROJECT.md`, `.planning/STATE.md`, `ROADMAP.md`, `CHANGELOG.md` | Live |
+| Root config | Package, TypeScript, Vite and ignore rules | `package.json`, `package-lock.json`, `tsconfig.json`, `tsconfig.tsbuildinfo`, `vite.config.ts`, `.gitignore` | Live |
+
+Live means wired into the current app or docs. Kept in repo means the own canvas engine code is still here, but `src/App.tsx` does not import it right now.
+
+### Full file tree
+
 ```text
 tradingo/
-  index.html                    app shell, PWA meta
+  .gitignore
+  .planning/
+    PROJECT.md
+    STATE.md
   assets/
-    logo.svg                    Tradingo mark, README logo
+    logo.svg
   functions/
-    api/candles.ts              OANDA proxy, token secret server-side
+    api/
+      candles.ts
   public/
-    manifest.webmanifest        PWA manifest
-    sw.js                       service worker, live data never cached
-    icon.svg                    app icon
+    icon-192.png
+    icon-512.png
+    icon-maskable-512.png
+    icon.svg
+    manifest.webmanifest
+    sw.js
   src/
-    main.tsx                    entry, install prompt, service worker
-    App.tsx                     layout, theme, logo, install button
-    styles.css                  theme, layout, mobile app feel
+    App.tsx
+    main.tsx
+    styles.css
+    vite-env.d.ts
     modules/
-      tv/                       live chart
-        TvChart.tsx             chart UI library embed, themes, custom TF button
-        datafeed.ts             symbol resolve, bars, live subscribe
-        exchanges.ts            16 crypto exchange adapters
-        stream.ts               websocket live streams
-        fold.ts                 timeframe folding, custom TF parsing
-      chart/                    own canvas engine, kept in repo
-        ChartCanvas.tsx         pan, pinch, price squeeze, timer
-        TopBar.tsx              symbol search, timeframes, indicators
-        BottomBar.tsx           ranges, log scale, NY clock
-        RightRail.tsx           watchlist and objects panels
-      feed/                     own feed layer for the canvas engine
-        feed.ts                 search, fetch, subscribe
-        exchanges.ts            exchange adapters
-        stream.ts               websocket streams
-        fold.ts                 timeframe folding
-      drawing/
-        LeftToolbar.tsx         flyout tool groups, star favourites
-        ToolIcon.tsx            SVG tool icons
-        tools.ts                tool definitions, fib levels
-        types.ts                drawing types
-      favourites/
-        FavouritesBar.tsx       draggable icon-only favourites
-      indicators/
-        calc.ts                 EMA, RSI, ICT zones, killzones
-      settings/
-        store.ts                settings, bot candle colours
-        SettingsPanel.tsx       theme, colours, grid, timer, magnet
+      chart/
+        BottomBar.tsx
+        ChartCanvas.tsx
+        RightRail.tsx
+        TopBar.tsx
       data/
-        symbols.ts              price formatting
-        types.ts                candle types
+        symbols.ts
+        types.ts
+      drawing/
+        LeftToolbar.tsx
+        ToolIcon.tsx
+        tools.ts
+        types.ts
+      favourites/
+        FavouritesBar.tsx
+      feed/
+        exchanges.ts
+        feed.ts
+        fold.ts
+        stream.ts
+      indicators/
+        calc.ts
+      settings/
+        SettingsPanel.tsx
+        store.ts
+      tv/
+        TvChart.tsx
+        datafeed.ts
+        exchanges.ts
+        fold.ts
+        stream.ts
       watchlist/
-        Watchlist.tsx           watchlist panel
-  .planning/                    GSD core, see below
-  ROADMAP.md                    tick list
-  CHANGELOG.md                  Added / Fixed / Improved
+        Watchlist.tsx
+  CHANGELOG.md
+  README.md
+  ROADMAP.md
+  index.html
+  package-lock.json
+  package.json
+  tsconfig.json
+  tsconfig.tsbuildinfo
+  vite.config.ts
 ```
+
+Local generated folders like `node_modules/`, `dist/` and `preview/` are not part of the repo map.
 
 One module, one job. No big files.
 
