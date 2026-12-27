@@ -128,44 +128,44 @@ Live means wired into the current app or docs. Dead modules were deleted on 2026
 
 ```text
 tradingo/
-  .gitignore
-  .planning/
-    PROJECT.md
-    STATE.md
-  assets/
-    logo.svg
-  functions/
-    api/
-      candles.ts
-  public/
-    icon-192.png
-    icon-512.png
-    icon-maskable-512.png
-    icon.svg
-    manifest.webmanifest
-    sw.js
-  src/
-    App.tsx
-    main.tsx
-    styles.css
-    vite-env.d.ts
-    modules/
-      tv/
-        TvChart.tsx
-        datafeed.ts
-        exchanges.ts
-        fold.ts
-        seconds.ts
-        stream.ts
-  CHANGELOG.md
-  README.md
-  ROADMAP.md
-  index.html
-  package-lock.json
-  package.json
-  tsconfig.json
-  tsconfig.tsbuildinfo
-  vite.config.ts
+├── .planning/                  GSD core notes
+│   ├── PROJECT.md              what this is, the rules
+│   └── STATE.md                current state, next steps
+├── assets/                     brand assets
+│   └── logo.svg                Tradingo mark, README logo
+├── functions/                  Cloudflare Pages functions
+│   └── api/
+│       └── candles.ts          OANDA proxy, token stays server-side
+├── public/                     PWA files, served as-is
+│   ├── icon-192.png            app icon 192
+│   ├── icon-512.png            app icon 512
+│   ├── icon-maskable-512.png   maskable app icon
+│   ├── icon.svg                app icon, vector
+│   ├── manifest.webmanifest    PWA manifest
+│   └── sw.js                   service worker, live data never cached
+├── src/                        app source
+│   ├── modules/
+│   │   └── tv/                 live chart module
+│   │       ├── TvChart.tsx     chart embed, themes, custom TF button
+│   │       ├── datafeed.ts     symbol resolve, bars, live subscribe
+│   │       ├── exchanges.ts    16 crypto exchange adapters
+│   │       ├── fold.ts         timeframe folding, custom TF parsing
+│   │       ├── seconds.ts      seconds bars, live builder and cache
+│   │       └── stream.ts       websocket live streams
+│   ├── App.tsx                 layout, theme, logo, install button
+│   ├── main.tsx                entry, install prompt, service worker
+│   ├── styles.css              theme, layout, mobile app feel
+│   └── vite-env.d.ts           Vite type declarations
+├── .gitignore                  ignore rules
+├── CHANGELOG.md                Added / Fixed / Improved log
+├── README.md                   this file
+├── ROADMAP.md                  done, in progress, next
+├── index.html                  app shell, PWA meta
+├── package-lock.json           locked dependency versions
+├── package.json                scripts and dependencies
+├── tsconfig.json               TypeScript config
+├── tsconfig.tsbuildinfo        TypeScript build cache
+└── vite.config.ts              Vite build config
 ```
 
 Local generated folders like `node_modules/`, `dist/` and `preview/` are not part of the repo map.
