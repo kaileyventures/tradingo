@@ -1,5 +1,6 @@
 // Crypto exchange adapters: one per exchange, public klines only.
 // Accuracy rule: a failed exchange throws - never another exchange's bars.
+import{foldBars,baseFor,baseCount}from './fold';
 export interface Bar{time:number;open:number;high:number;low:number;close:number;volume:number}
 export const COINS=['BTC','ETH','SOL','XRP','DOGE','ADA','LTC','BNB','AVAX','LINK','DOT','MATIC','NEAR','UNI','ATOM','XLM','ETC','FIL','ARB','OP','INJ','SUI','PEPE','SHIB','TRX','BCH'];
 export interface ExchangeDef{prefix:string;name:string;quote:string}
@@ -25,18 +26,49 @@ const M:Record<string,Record<string,string>>={
  gemini:{'1':'1m','5':'5m','15':'15m','60':'1hr','240':'6hr','1D':'1day'},
  upbit:{'1':'1','5':'5','15':'15','60':'60','240':'240'}};
 const SEC:Record<string,number>={'1':60,'5':300,'15':900,'60':3600,'240':14400,'1D':86400};
+// Native resolutions per exchange; anything else folds from a native base.
+const NATIVE:Record<string,string[]>={
+ BINANCE:['1','3','5','15','30','60','120','240','360','480','720','1D','1W','1M'],
+ MEXC:['1','5','15','30','60','240','1D','1W','1M'],
+ BYBIT:['1','3','5','15','30','60','120','240','360','720','1D','1W','1M'],
+ OKX:['1','3','5','15','30','60','120','240','360','720','1D','1W','1M'],
+ KUCOIN:['1','3','5','15','30','60','120','240','360','480','720','1D','1W'],
+ COINBASE:['1','5','15','60','360','1D'],KRAKEN:['1','5','15','30','60','240','1D','1W'],
+ BITSTAMP:['1','5','15','30','60','120','180','240','360','720','1D'],
+ GATEIO:['1','5','15','30','60','240','480','720','1D','1W','1M'],
+ BITGET:['1','5','15','30','60','240','360','720','1D'],
+ HTX:['1','5','15','30','60','240','1D','1W','1M'],
+ BINGX:['1','3','5','15','30','60','120','240','360','480','720','1D','1W','1M'],
+ CRYPTOCOM:['1','5','15','30','60','240','360','720','1D','1W','1M'],
+ BITFINEX:['1','5','15','30','60','180','360','720','1D','1W','1M'],
+ GEMINI:['1','5','15','30','60','360','1D'],UPBIT:['1','3','5','10','15','30','60','240','1D','1W','1M']};
+const EXTRA:Record<string,Record<string,string>>={
+ bin:{'3':'3m','30':'30m','120':'2h','360':'6h','480':'8h','720':'12h','1W':'1w','1M':'1M'},
+ bybit:{'3':'3','30':'30','120':'120','360':'360','720':'720','1W':'W','1M':'M'},
+ okx:{'3':'3m','30':'30m','120':'2H','360':'6H','720':'12H','1W':'1Wutc','1M':'1Mutc'},
+ kucoin:{'3':'3min','30':'30min','120':'2hour','360':'6hour','480':'8hour','720':'12hour','1W':'1week'},
+ kraken:{'30':'30','1W':'10080'},
+ gate:{'30':'30m','480':'8h','720':'12h','1W':'7d','1M':'30d'},
+ bitget:{'30':'30min','360':'6h','720':'12h'},
+ htx:{'30':'30min','1W':'1week','1M':'1mon'},
+ bitfinex:{'30':'30m','180':'3h','360':'6h','720':'12h','1W':'7D','1M':'1M'},
+ gemini:{'30':'30m','360':'6hr'},
+ upbit:{'3':'3','10':'10','30':'30'}};
+for(const k of Object.keys(EXTRA))Object.assign(M[k],EXTRA[k]);
 async function get(url:string){const r=await fetch(url);if(!r.ok)throw new Error(r.status+' '+url.split('?')[0]);return r.json()}
 type Row=(string|number)[];
 const bar=(t:number,o:number,h:number,l:number,c:number,v=0):Bar=>({time:t,open:o,high:h,low:l,close:c,volume:v});
 export function cleanBars(bars:Bar[]):Bar[]{const seen=new Map<number,Bar>();
  for(const b of bars)if(isFinite(b.open)&&isFinite(b.close)&&b.time>0)seen.set(b.time,b);
  return[...seen.values()].sort((a,b)=>a.time-b.time)}
-function fold(bars:Bar[],n:number,resSec:number):Bar[]{const out:Bar[]=[];
- for(const b of bars){const t=Math.floor(b.time/1000/(resSec))*resSec*1000;const last=out[out.length-1];
-  if(last&&last.time===t){last.high=Math.max(last.high,b.high);last.low=Math.min(last.low,b.low);last.close=b.close;last.volume+=b.volume}
-  else out.push({...b,time:t})}void n;return out}
 // coin = base like BTC, quote from symbol suffix
 export async function exchangeBars(prefix:string,coin:string,quote:string,res:string,count:number):Promise<Bar[]>{
+ const native=NATIVE[prefix]||['1','5','15','60','240','1D'];
+ if(!native.includes(res)){const base=baseFor(res,native);
+  const raw=await exchangeBars(prefix,coin,quote,base,baseCount(res,base,count));
+  const folded=foldBars(raw,res);
+  if(!folded.length)throw new Error(prefix+' no data for '+coin+quote);
+  return folded}
  const lim=Math.min(1000,Math.max(count,300));const q=quote||'USDT';let bars:Bar[]=[];
  switch(prefix){
  case 'BINANCE':case 'MEXC':{const host=prefix==='BINANCE'?'api.binance.com':'api.mexc.com';
@@ -52,17 +84,17 @@ export async function exchangeBars(prefix:string,coin:string,quote:string,res:st
   if(j.code!=='200000')throw new Error('KuCoin '+j.msg);
   // [time(s), open, close, high, low, volume, turnover]
   bars=(j.data as Row[]).map(k=>bar(+k[0]*1000,+k[1],+k[3],+k[4],+k[2],+k[5]));break}
- case 'COINBASE':{const gran=res==='240'?3600:SEC[res];
+ case 'COINBASE':{const gran=SEC[res]||(res==='360'?21600:60);
   const j=await get(`https://api.exchange.coinbase.com/products/${coin}-${q}/candles?granularity=${gran}`) as Row[];
   // [time(s), low, high, open, close, volume]
   bars=j.map(k=>bar(+k[0]*1000,+k[3],+k[2],+k[1],+k[4],+k[5]));
-  if(res==='240')bars=fold(cleanBars(bars),4,14400);break}
+  break}
  case 'KRAKEN':{const base=coin==='BTC'?'XBT':coin;
   const j=await get(`https://api.kraken.com/0/public/OHLC?pair=${base}${q}&interval=${M.kraken[res]}`);
   if(j.error?.length)throw new Error('Kraken '+j.error.join(','));
   const key=Object.keys(j.result).find(k=>k!=='last')!;
   bars=(j.result[key] as Row[]).map(k=>bar(+k[0]*1000,+k[1],+k[2],+k[3],+k[4],+k[6]));break}
- case 'BITSTAMP':{const j=await get(`https://www.bitstamp.net/api/v2/ohlc/${coin.toLowerCase()}${q.toLowerCase()}/?step=${SEC[res]}&limit=${Math.min(lim,1000)}`);
+ case 'BITSTAMP':{const j=await get(`https://www.bitstamp.net/api/v2/ohlc/${coin.toLowerCase()}${q.toLowerCase()}/?step=${SEC[res]||+res*60}&limit=${Math.min(lim,1000)}`);
   bars=j.data.ohlc.map((k:Record<string,string>)=>bar(+k.timestamp*1000,+k.open,+k.high,+k.low,+k.close,+k.volume));break}
  case 'GATEIO':{const j=await get(`https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${coin}_${q}&interval=${M.gate[res]}&limit=${Math.min(lim,1000)}`) as Row[];
   // [time(s), quoteVol, close, high, low, open, baseVol]
@@ -84,9 +116,9 @@ export async function exchangeBars(prefix:string,coin:string,quote:string,res:st
   bars=j.map(k=>bar(+k[0],+k[1],+k[3],+k[4],+k[2],+k[5]));break}
  case 'GEMINI':{const j=await get(`https://api.gemini.com/v2/candles/${coin.toLowerCase()}${q.toLowerCase()}/${M.gemini[res]}`) as Row[];
   bars=j.map(k=>bar(+k[0],+k[1],+k[2],+k[3],+k[4],+k[5]));
-  if(res==='240')bars=fold(cleanBars(bars),0,14400);break}
- case 'UPBIT':{const url=res==='1D'
-   ?`https://api.upbit.com/v1/candles/days?market=${q}-${coin}&count=${Math.min(lim,200)}`
+  break}
+ case 'UPBIT':{const url=res==='1D'||res==='1W'||res==='1M'
+   ?`https://api.upbit.com/v1/candles/${res==='1D'?'days':res==='1W'?'weeks':'months'}?market=${q}-${coin}&count=${Math.min(lim,200)}`
    :`https://api.upbit.com/v1/candles/minutes/${M.upbit[res]}?market=${q}-${coin}&count=${Math.min(lim,200)}`;
   const j=await get(url) as Record<string,number|string>[];
   bars=j.map(k=>bar(Date.parse(k.candle_date_time_utc+'Z'),+k.opening_price,+k.high_price,+k.low_price,+k.trade_price,+k.candle_acc_trade_volume));break}

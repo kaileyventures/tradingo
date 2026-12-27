@@ -1,6 +1,6 @@
 # Tradingo
 
-Smooth trading charts with drawing tools, ICT zones and killzones. TradingView-style clean UI, no clutter.
+Smooth trading charts with drawing tools, ICT zones and killzones. Chart-style clean UI, no clutter.
 
 ## Run
 

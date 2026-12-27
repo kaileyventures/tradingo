@@ -1,5 +1,5 @@
 import type{Tool}from './types';
-// TradingView-style line icons, drawn as clean SVG strokes
+// Chart-style line icons, drawn as clean SVG strokes
 const P:Record<string,React.ReactNode>={
  cursor:<><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="3.2"/></>,
  trendline:<><path d="M5 19L19 5"/><circle cx="5" cy="19" r="2.4" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="2.4" fill="currentColor" stroke="none"/></>,

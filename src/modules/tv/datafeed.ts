@@ -1,12 +1,14 @@
-// TradingView datafeed. Accuracy rule: every prefix serves its own source
+// Chart datafeed. Accuracy rule: every prefix serves its own source
 // only. A failed source returns honest no-data, never another source's bars
 // under its name. Yahoo is used only for stocks/indices and, for forex,
 // Forex/gold OANDA real-time only.
 import{COINS,EXCHANGES,exchangeBars,parseCrypto,cleanBars,type Bar}from './exchanges';
-import{streamBars}from './stream';
+import{streamBars,WS_EXCHANGES}from './stream';
+import{RESOLUTIONS,foldBars,baseFor,baseCount,bucketStart}from './fold';
 export type{Bar};
-export const RESOLUTIONS=['1','5','15','60','240','1D'];
-const TF:Record<string,string>={'1':'1m','5':'5m','15':'15m','60':'1h','240':'4h','1D':'1d'};
+export{RESOLUTIONS};
+// OANDA native granularities; other resolutions fold client-side.
+const TF:Record<string,string>={'1':'1m','2':'2m','5':'5m','10':'10m','15':'15m','30':'30m','60':'1h','120':'2h','180':'3h','240':'4h','360':'6h','480':'8h','720':'12h','1D':'1d','1W':'1w','1M':'1M'};
 interface Sym{name:string;desc:string;type:string;pricescale:number;exchange:string;yahoo?:string;tz?:string}
 const FOREX=['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','NZDUSD','USDCAD','EURGBP','EURJPY','GBPJPY','AUDJPY','EURCHF','GBPCHF','AUDNZD','EURAUD','GBPAUD','USDINR','EURINR','GBPINR'];
 const METALS:[string,string][]=[['XAUUSD','Gold / US Dollar'],['XAGUSD','Silver / US Dollar'],['USOIL','Crude Oil WTI'],['UKOIL','Brent Crude Oil']];
@@ -33,8 +35,10 @@ function resolveMeta(full:string):Sym&{prefix:string}|null{
    return{name:sym,desc:(CRYPTO_NAMES[sym.slice(0,3)]||sym)+' / US Dollar',type:'crypto',pricescale:100,exchange:'Binance',prefix:'BINANCE'}}
  const m=TV_SYMBOLS.find(s=>s.name===sym&&s.exchange===prefix);
  return m?{...m,prefix}:null}
-async function oandaBars(sym:string,res:string):Promise<Bar[]>{
- const r=await fetch(`/api/candles?symbol=${sym}&tf=${TF[res]||'15m'}`);
+async function oandaBars(sym:string,res:string,count=300):Promise<Bar[]>{
+ if(!TF[res]){const base=baseFor(res,Object.keys(TF));
+  return foldBars(await oandaBars(sym,base,baseCount(res,base,count)),res)}
+ const r=await fetch(`/api/candles?symbol=${sym}&tf=${TF[res]}&count=${Math.min(1000,Math.max(count,300))}`);
  if(r.status===503)throw new Error('OANDA_NOT_CONFIGURED');
  if(!r.ok)throw new Error('OANDA proxy '+r.status);
  const j=await r.json();
@@ -44,12 +48,12 @@ async function fetchBars(full:string,res:string,count:number):Promise<Bar[]>{
  const meta=resolveMeta(full);if(!meta)throw new Error('unknown symbol '+full);
  if(meta.type==='crypto'){const p=parseCrypto(meta.name)!;
   return exchangeBars(meta.prefix,p.coin,p.quote,res,count)}
- if(meta.exchange==='OANDA')return oandaBars(meta.name,res); // real-time only, no delayed fallback
+ if(meta.exchange==='OANDA')return oandaBars(meta.name,res,count); // real-time only, no delayed fallback
  throw new Error('no source for '+full)}
-export function createDatafeed(){
- const subs=new Map<string,ReturnType<typeof setInterval>>();
+export function createDatafeed(customs:string[]=[]){const supported=[...RESOLUTIONS,...customs.filter(c=>!RESOLUTIONS.includes(c))];
+ const subs=new Map<string,(()=>void)[]>();
  return{
-  onReady(cb:(c:unknown)=>void){setTimeout(()=>cb({supported_resolutions:RESOLUTIONS,
+  onReady(cb:(c:unknown)=>void){setTimeout(()=>cb({supported_resolutions:supported,
    exchanges:[{value:'OANDA',name:'OANDA',desc:'Forex, metals, oil'},
     ...EXCHANGES.map(e=>({value:e.prefix,name:e.name,desc:'Crypto spot'})),
 ],
@@ -76,8 +80,8 @@ export function createDatafeed(){
    setTimeout(()=>cb({name:meta.name,ticker,description:meta.desc,type:meta.type,
     session:meta.type==='stock'||meta.type==='index'?'0900-1600':'24x7',
     timezone:meta.tz||'America/New_York',exchange:meta.exchange,listed_exchange:meta.exchange,
-    minmov:1,pricescale:meta.pricescale,has_intraday:true,has_daily:true,
-    supported_resolutions:RESOLUTIONS,volume_precision:2,data_status:'streaming',
+    minmov:1,pricescale:meta.pricescale,has_intraday:true,has_daily:true,has_weekly_and_monthly:true,
+    supported_resolutions:supported,volume_precision:2,data_status:'streaming',
     format:'price'}),0);},
   async getBars(info:{ticker?:string;name:string},res:string,
    params:{from:number;to:number;countBack:number},
@@ -89,7 +93,34 @@ export function createDatafeed(){
    catch(e){console.warn('[Tradingo] no data',info.ticker||info.name,res,String(e));
     cb([],{noData:true});void err}},
   subscribeBars(info:{ticker?:string;name:string},res:string,cb:(b:Bar)=>void,uid:string){
-   const tick=async()=>{try{const bars=await fetchBars(info.ticker||info.name,res,2);
-     const last=bars[bars.length-1];if(last)cb(last)}catch{/* honest: no fake tick */}};
-   subs.set(uid,setInterval(tick,5000));},
-  unsubscribeBars(uid:string){const id=subs.get(uid);if(id)clearInterval(id);subs.delete(uid)}};}
+   const full=info.ticker||info.name;const meta=resolveMeta(full);
+   const cleanups:(()=>void)[]=[];
+   const poll=(ms:number)=>{const tick=async()=>{try{const bars=await fetchBars(full,res,2);
+      const last=bars[bars.length-1];if(last)cb(last)}catch{/* honest: no fake tick */}};
+    const id=setInterval(tick,ms);cleanups.push(()=>clearInterval(id))};
+   if(meta?.type==='crypto'&&WS_EXCHANGES.includes(meta.prefix)){
+    const p=parseCrypto(meta.name)!;
+    const nativeWs=['1','5','15','60','240','1D'].includes(res);
+    if(nativeWs){const un=streamBars(meta.prefix,p.coin,p.quote,res,cb);
+     if(un)cleanups.push(un);poll(15000)}
+    else if(res!=='1W'&&res!=='1M'){
+     // Folded resolution: seed current bucket, then update it from 1m stream.
+     let bucket:Bar|null=null,lastBaseTime=0,lastBaseVol=0;
+     const seed=async()=>{try{const bars=await fetchBars(full,res,2);
+       const last=bars[bars.length-1];if(last){bucket={...last};cb(bucket)}}catch{/* retry on poll */}};
+     void seed();
+     const un=streamBars(meta.prefix,p.coin,p.quote,'1',(t:Bar)=>{
+      const bt=bucketStart(t.time,res);
+      if(!bucket||bt>bucket.time){bucket={time:bt,open:t.open,high:t.high,low:t.low,close:t.close,volume:t.volume};
+       lastBaseTime=t.time;lastBaseVol=t.volume}
+      else if(bt===bucket.time){bucket.high=Math.max(bucket.high,t.high);
+       bucket.low=Math.min(bucket.low,t.low);bucket.close=t.close;
+       bucket.volume+=t.time===lastBaseTime?t.volume-lastBaseVol:t.volume;
+       lastBaseTime=t.time;lastBaseVol=t.volume}
+      if(bucket)cb({...bucket})});
+     if(un)cleanups.push(un);
+     const id=setInterval(seed,15000);cleanups.push(()=>clearInterval(id));poll(5000)}
+    else poll(5000)}
+   else poll(meta?.exchange==='OANDA'?1000:1000);
+   subs.set(uid,cleanups);},
+  unsubscribeBars(uid:string){subs.get(uid)?.forEach(f=>f());subs.delete(uid)}};}

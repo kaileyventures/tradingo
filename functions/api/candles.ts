@@ -4,7 +4,7 @@ const MAP:Record<string,string>={};
 for(const p of['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','NZDUSD','USDCAD','EURGBP','EURJPY','GBPJPY','AUDJPY','EURCHF','GBPCHF','AUDNZD','EURAUD','GBPAUD','USDINR','EURINR','GBPINR','XAUUSD','XAGUSD'])
  MAP[p]=p.slice(0,3)+'_'+p.slice(3);
 Object.assign(MAP,{USOIL:'WTICO_USD',UKOIL:'BCO_USD',NAS100:'NAS100_USD',US30:'US30_USD',SPX500:'SPX500_USD'});
-const GRAN:Record<string,string>={'1m':'M1','5m':'M5','15m':'M15','1h':'H1','4h':'H4','1d':'D'};
+const GRAN:Record<string,string>={'1m':'M1','2m':'M2','4m':'M4','5m':'M5','10m':'M10','15m':'M15','30m':'M30','1h':'H1','2h':'H2','3h':'H3','4h':'H4','6h':'H6','8h':'H8','12h':'H12','1d':'D','1w':'W','1M':'M'};
 export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
  if(!env.OANDA_TOKEN)return new Response(JSON.stringify({error:'OANDA not configured'}),{status:503,headers:{'content-type':'application/json'}});
  const u=new URL(request.url);const sym=(u.searchParams.get('symbol')||'XAUUSD').toUpperCase();
