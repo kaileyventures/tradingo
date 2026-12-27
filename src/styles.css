@@ -59,3 +59,14 @@ input,textarea{user-select:text;-webkit-user-select:text}
  .bottombar{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
  .sheet{width:100%}}
 @media(max-width:760px){.bottombar span:nth-child(3){display:none}.ohlc{font-size:12px}}
+
+/* TradingView library embed */
+.tvapp{position:relative}
+.tvwrap{flex:1;min-height:0;position:relative}
+.tvchart{position:absolute;inset:0}
+.tvchart iframe{width:100%;height:100%;border:0;display:block}
+.tverr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#98a3b3;padding:24px;text-align:center}
+.brandwrap{position:absolute;bottom:calc(88px + env(safe-area-inset-bottom));left:64px;z-index:30;pointer-events:none;opacity:.85}
+.brandlogo{width:172px;height:auto;display:block;filter:drop-shadow(0 1px 3px rgba(0,0,0,.8))}
+.devfoot{position:absolute;right:10px;bottom:calc(4px + env(safe-area-inset-bottom));z-index:30;pointer-events:none;color:#98a3b3;font-size:10px;opacity:.75}
+@media(max-width:760px){.brandwrap{left:52px}.brandlogo{width:128px}}
