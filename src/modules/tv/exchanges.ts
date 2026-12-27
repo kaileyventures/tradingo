@@ -1,6 +1,6 @@
 // Crypto exchange adapters: one per exchange, public klines only.
 // Accuracy rule: a failed exchange throws - never another exchange's bars.
-import{foldBars,baseFor,baseCount}from './fold';
+import{foldBars,baseFor,baseCount,isSecondsRes}from './fold';
 export interface Bar{time:number;open:number;high:number;low:number;close:number;volume:number}
 export const COINS=['BTC','ETH','SOL','XRP','DOGE','ADA','LTC','BNB','AVAX','LINK','DOT','MATIC','NEAR','UNI','ATOM','XLM','ETC','FIL','ARB','OP','INJ','SUI','PEPE','SHIB','TRX','BCH'];
 export interface ExchangeDef{prefix:string;name:string;quote:string}
@@ -14,12 +14,12 @@ export const EXCHANGES:ExchangeDef[]=[
  {prefix:'CRYPTOCOM',name:'Crypto.com',quote:'USDT'},{prefix:'BITFINEX',name:'Bitfinex',quote:'USD'},
  {prefix:'GEMINI',name:'Gemini',quote:'USD'},{prefix:'UPBIT',name:'Upbit',quote:'KRW'}];
 const M:Record<string,Record<string,string>>={
- bin:{'1':'1m','5':'5m','15':'15m','60':'1h','240':'4h','1D':'1d'},
+ bin:{'1S':'1s','1':'1m','5':'5m','15':'15m','60':'1h','240':'4h','1D':'1d'},
  bybit:{'1':'1','5':'5','15':'15','60':'60','240':'240','1D':'D'},
- okx:{'1':'1m','5':'5m','15':'15m','60':'1H','240':'4H','1D':'1Dutc'},
+ okx:{'1S':'1s','1':'1m','5':'5m','15':'15m','60':'1H','240':'4H','1D':'1Dutc'},
  kucoin:{'1':'1min','5':'5min','15':'15min','60':'1hour','240':'4hour','1D':'1day'},
  kraken:{'1':'1','5':'5','15':'15','60':'60','240':'240','1D':'1440'},
- gate:{'1':'1m','5':'5m','15':'15m','60':'1h','240':'4h','1D':'1d'},
+ gate:{'10S':'10s','1':'1m','5':'5m','15':'15m','60':'1h','240':'4h','1D':'1d'},
  bitget:{'1':'1min','5':'5min','15':'15min','60':'1h','240':'4h','1D':'1day'},
  htx:{'1':'1min','5':'5min','15':'15min','60':'60min','240':'4hour','1D':'1day'},
  bitfinex:{'1':'1m','5':'5m','15':'15m','60':'1h','240':'4h','1D':'1D'},
@@ -28,20 +28,20 @@ const M:Record<string,Record<string,string>>={
 const SEC:Record<string,number>={'1':60,'5':300,'15':900,'60':3600,'240':14400,'1D':86400};
 // Native resolutions per exchange; anything else folds from a native base.
 const NATIVE:Record<string,string[]>={
- BINANCE:['1','3','5','15','30','60','120','240','360','480','720','1D','1W','1M'],
+ BINANCE:['1S','1','3','5','15','30','60','120','240','360','480','720','1D','1W','1M'],
  MEXC:['1','5','15','30','60','240','1D','1W','1M'],
  BYBIT:['1','3','5','15','30','60','120','240','360','720','1D','1W','1M'],
- OKX:['1','3','5','15','30','60','120','240','360','720','1D','1W','1M'],
+ OKX:['1S','1','3','5','15','30','60','120','240','360','720','1D','1W','1M'],
  KUCOIN:['1','3','5','15','30','60','120','240','360','480','720','1D','1W'],
  COINBASE:['1','5','15','60','360','1D'],KRAKEN:['1','5','15','30','60','240','1D','1W'],
  BITSTAMP:['1','5','15','30','60','120','180','240','360','720','1D'],
- GATEIO:['1','5','15','30','60','240','480','720','1D','1W','1M'],
+ GATEIO:['10S','1','5','15','30','60','240','480','720','1D','1W','1M'],
  BITGET:['1','5','15','30','60','240','360','720','1D'],
  HTX:['1','5','15','30','60','240','1D','1W','1M'],
  BINGX:['1','3','5','15','30','60','120','240','360','480','720','1D','1W','1M'],
  CRYPTOCOM:['1','5','15','30','60','240','360','720','1D','1W','1M'],
  BITFINEX:['1','5','15','30','60','180','360','720','1D','1W','1M'],
- GEMINI:['1','5','15','30','60','360','1D'],UPBIT:['1','3','5','10','15','30','60','240','1D','1W','1M']};
+ GEMINI:['1','5','15','30','60','360','1D'],UPBIT:['1S','1','3','5','10','15','30','60','240','1D','1W','1M']};
 const EXTRA:Record<string,Record<string,string>>={
  bin:{'3':'3m','30':'30m','120':'2h','360':'6h','480':'8h','720':'12h','1W':'1w','1M':'1M'},
  bybit:{'3':'3','30':'30','120':'120','360':'360','720':'720','1W':'W','1M':'M'},
@@ -65,6 +65,8 @@ export function cleanBars(bars:Bar[]):Bar[]{const seen=new Map<number,Bar>();
 export async function exchangeBars(prefix:string,coin:string,quote:string,res:string,count:number):Promise<Bar[]>{
  const native=NATIVE[prefix]||['1','5','15','60','240','1D'];
  if(!native.includes(res)){const base=baseFor(res,native);
+  if(isSecondsRes(res)&&!native.includes(base))
+   throw new Error(prefix+' no native seconds history for '+coin+quote); // never fake from 1m
   const raw=await exchangeBars(prefix,coin,quote,base,baseCount(res,base,count));
   const folded=foldBars(raw,res);
   if(!folded.length)throw new Error(prefix+' no data for '+coin+quote);
@@ -117,7 +119,9 @@ export async function exchangeBars(prefix:string,coin:string,quote:string,res:st
  case 'GEMINI':{const j=await get(`https://api.gemini.com/v2/candles/${coin.toLowerCase()}${q.toLowerCase()}/${M.gemini[res]}`) as Row[];
   bars=j.map(k=>bar(+k[0],+k[1],+k[2],+k[3],+k[4],+k[5]));
   break}
- case 'UPBIT':{const url=res==='1D'||res==='1W'||res==='1M'
+ case 'UPBIT':{const url=res==='1S'
+   ?`https://api.upbit.com/v1/candles/seconds?market=${q}-${coin}&count=${Math.min(lim,200)}`
+   :res==='1D'||res==='1W'||res==='1M'
    ?`https://api.upbit.com/v1/candles/${res==='1D'?'days':res==='1W'?'weeks':'months'}?market=${q}-${coin}&count=${Math.min(lim,200)}`
    :`https://api.upbit.com/v1/candles/minutes/${M.upbit[res]}?market=${q}-${coin}&count=${Math.min(lim,200)}`;
   const j=await get(url) as Record<string,number|string>[];

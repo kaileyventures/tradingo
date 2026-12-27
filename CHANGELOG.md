@@ -1,12 +1,29 @@
 # Changelog
 
-## Unreleased
+## 2026-12-28
 
 ### Added
-- Own chart UI: canvas engine, symbol search with exchange list, drawing flyout, draggable favourites, candle timer, settings, EMA/RSI/ICT/killzones off by default.
-- 16 crypto exchanges real-time websocket or 1s polling, forex/gold OANDA proxy, all 19 + custom timeframes.
-- Dark/light bot candle colours, mobile PWA install, pinch price squeeze.
+- Tradingo live at https://tradingo.pages.dev, Cloudflare Pages auto-deploy from `main`.
+- Chart UI library embed at the owner's pick, risk noted and accepted by him. No third-party branding shows in the UI.
+- Default chart `BINANCE:BTCUSDT`, clean chart, no indicator loaded by default.
+- 16 crypto exchanges real-time, WebSocket where supported, 1 second polling for the rest: Binance, Bybit, OKX, KuCoin, Coinbase, Kraken, Bitstamp, Gate.io, MEXC, Bitget, HTX, BingX, Crypto.com, Bitfinex, Gemini, Upbit.
+- Forex, metals and oil through the OANDA proxy in `functions/api/candles.ts`. Token pending in Cloudflare, honest no-data until then.
+- All 19 timeframes plus custom (`7m`, `25m`, `5h`, `3d`), folded accurately from base candles.
+- Dark and light themes with bot candle colours. Dark cyan/pink, light teal/red.
+- Tradingo logo, white on dark, black on light. New app icon, white mark on dark navy tile.
+- Installable PWA, app feel on mobile, tiny install button on the side.
+- README with module map, data-flow diagram, GSD core and graphify log.
 
 ### Fixed
-- Removed third-party chart library completely, own code only.
-- No delayed source, no silent fallback, honest no-data.
+- No delayed source anywhere. Stocks removed, the only source was delayed.
+- No silent fallback. A failed or geo-blocked exchange shows honest no-data, never another exchange under its name.
+- Third-party logo hidden in the chart, Tradingo mark in its place.
+
+### Improved
+- Own canvas chart engine kept in repo, modules stay modular, one module one job.
+- Docs updated across README, ROADMAP and `.planning`, graphify log re-checked 2026-12-28.
+
+### In progress
+- Seconds timeframes (`1s` to `45s`, custom like `7s`), not live yet, accuracy check first.
+- tradingo.eu.org domain applied, approval pending.
+- README screenshot waiting on a real phone screenshot.

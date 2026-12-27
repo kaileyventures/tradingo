@@ -4,9 +4,10 @@
 // Forex/gold OANDA real-time only.
 import{COINS,EXCHANGES,exchangeBars,parseCrypto,cleanBars,type Bar}from './exchanges';
 import{streamBars,WS_EXCHANGES}from './stream';
-import{RESOLUTIONS,foldBars,baseFor,baseCount,bucketStart}from './fold';
+import{RESOLUTIONS,SECONDS_RESOLUTIONS,foldBars,baseFor,baseCount,bucketStart,isSecondsRes,resSeconds}from './fold';
+import{cryptoTicks,oandaTicks,primeSeconds,subscribeSeconds,cachedSeconds,seedSeconds,seedBucket}from './seconds';
 export type{Bar};
-export{RESOLUTIONS};
+export{RESOLUTIONS,SECONDS_RESOLUTIONS};
 // OANDA native granularities; other resolutions fold client-side.
 const TF:Record<string,string>={'1':'1m','2':'2m','5':'5m','10':'10m','15':'15m','30':'30m','60':'1h','120':'2h','180':'3h','240':'4h','360':'6h','480':'8h','720':'12h','1D':'1d','1W':'1w','1M':'1M'};
 interface Sym{name:string;desc:string;type:string;pricescale:number;exchange:string;yahoo?:string;tz?:string}
@@ -44,8 +45,36 @@ async function oandaBars(sym:string,res:string,count=300):Promise<Bar[]>{
  const j=await r.json();
  return cleanBars((j.candles||[]).map((c:{t:number;o:number;h:number;l:number;c:number;v:number})=>
   ({time:c.t*1000,open:c.o,high:c.h,low:c.l,close:c.c,volume:c.v||0})))}
+// Seconds history: native 1s (Binance/OKX/Upbit) or 10s (Gate.io, only
+// resolutions divisible by 10) folded up; every other source returns
+// only bars built live in this session. Never folded down from 1m.
+function secondsBase(prefix:string,res:string):string|null{
+ if(['BINANCE','OKX','UPBIT'].includes(prefix))return '1S';
+ if(prefix==='GATEIO'&&(resSeconds(res)||0)%10===0)return '10S';
+ return null}
+async function secondsBars(full:string,meta:Sym&{prefix:string},res:string,count:number):Promise<Bar[]>{
+ const start=meta.type==='crypto'
+  ?cryptoTicks(meta.prefix,parseCrypto(meta.name)!.coin,parseCrypto(meta.name)!.quote)
+  :oandaTicks(meta.name);
+ const base=meta.type==='crypto'?secondsBase(meta.prefix,res):null;
+ let history:Bar[]=[];
+ if(base){const p=parseCrypto(meta.name)!;
+  const raw=await exchangeBars(meta.prefix,p.coin,p.quote,base,
+   Math.min(1000,baseCount(res,base,count)));
+  if(base==='1S')seedSeconds(full,raw);
+  history=foldBars(raw,res);
+  if(base!=='1S'&&history.length)seedBucket(full,res,history[history.length-1])}
+ await primeSeconds(full,start);
+ const live=cachedSeconds(full,res);
+ const seen=new Map(history.map(b=>[b.time,b]));
+ for(const b of live){const h=seen.get(b.time);
+  // live bucket fresher close, native bucket keeps real open/high/low
+  seen.set(b.time,h?{time:b.time,open:h.open,high:Math.max(h.high,b.high),
+   low:Math.min(h.low,b.low),close:b.close,volume:h.volume+b.volume}:b)}
+ return [...seen.values()].sort((a,b)=>a.time-b.time)}
 async function fetchBars(full:string,res:string,count:number):Promise<Bar[]>{
  const meta=resolveMeta(full);if(!meta)throw new Error('unknown symbol '+full);
+ if(isSecondsRes(res))return secondsBars(full,meta,res,count);
  if(meta.type==='crypto'){const p=parseCrypto(meta.name)!;
   return exchangeBars(meta.prefix,p.coin,p.quote,res,count)}
  if(meta.exchange==='OANDA')return oandaBars(meta.name,res,count); // real-time only, no delayed fallback
@@ -80,7 +109,9 @@ export function createDatafeed(customs:string[]=[]){const supported=[...RESOLUTI
    setTimeout(()=>cb({name:meta.name,ticker,description:meta.desc,type:meta.type,
     session:meta.type==='stock'||meta.type==='index'?'0900-1600':'24x7',
     timezone:meta.tz||'America/New_York',exchange:meta.exchange,listed_exchange:meta.exchange,
-    minmov:1,pricescale:meta.pricescale,has_intraday:true,has_daily:true,has_weekly_and_monthly:true,
+    minmov:1,pricescale:meta.pricescale,has_intraday:true,has_seconds:true,
+    seconds_multipliers:supported.filter(isSecondsRes).map(r=>r.slice(0,-1)),
+    has_daily:true,has_weekly_and_monthly:true,
     supported_resolutions:supported,volume_precision:2,data_status:'streaming',
     format:'price'}),0);},
   async getBars(info:{ticker?:string;name:string},res:string,
@@ -95,6 +126,12 @@ export function createDatafeed(customs:string[]=[]){const supported=[...RESOLUTI
   subscribeBars(info:{ticker?:string;name:string},res:string,cb:(b:Bar)=>void,uid:string){
    const full=info.ticker||info.name;const meta=resolveMeta(full);
    const cleanups:(()=>void)[]=[];
+   if(isSecondsRes(res)&&meta){
+    const start=meta.type==='crypto'
+     ?cryptoTicks(meta.prefix,parseCrypto(meta.name)!.coin,parseCrypto(meta.name)!.quote)
+     :oandaTicks(meta.name);
+    cleanups.push(subscribeSeconds(full,res,start,cb));
+    subs.set(uid,cleanups);return}
    const poll=(ms:number)=>{const tick=async()=>{try{const bars=await fetchBars(full,res,2);
       const last=bars[bars.length-1];if(last)cb(last)}catch{/* honest: no fake tick */}};
     const id=setInterval(tick,ms);cleanups.push(()=>clearInterval(id))};

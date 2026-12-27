@@ -27,10 +27,12 @@
 | Thing | How it works |
 |---|---|
 | Default chart | `BINANCE:BTCUSDT`, clean, no indicator loaded by default |
-| Chart UI | Full chart UI library embed: drawing tools, flyout favourites, crosshair, candle countdown |
+| Chart UI | Chart UI library embed, picked by the owner, risk noted and accepted by him: drawing tools, flyout favourites, crosshair, candle countdown. No third-party branding shows in the UI |
 | Candle colours | Bot colours. Dark: cyan `#26c6da` / pink `#e91e63`. Light: teal `#4db6ac` / red `#ef5350` |
 | Theme | Dark and light toggle, tiny button on the side, choice saved |
 | Logo | Tradingo mark only, white on dark, black on light |
+| App icon | New Tradingo mark, white on dark navy tile, favicon and PWA icon |
+| Domain | Live on tradingo.pages.dev. tradingo.eu.org applied, approval pending |
 | Mobile | App feel, installable PWA, standalone display, safe-area insets, no tap highlights |
 | Install button | Small round icon on the side, only shows when install is available |
 | Data honesty | Real-time only. No delayed source, no silent fallback. A failed source shows honest no-data |
@@ -61,11 +63,13 @@ Prefix form works too, like `OANDA:XAUUSD`.
 
 ## Timeframes
 
-All 19, every one working:
+All 25, every one working:
 
-`1m 2m 3m 5m 10m 15m 30m 45m 1h 90m 2h 3h 4h 6h 8h 12h 1D 1W 1M`
+`1s 5s 10s 15s 30s 45s 1m 2m 3m 5m 10m 15m 30m 45m 1h 90m 2h 3h 4h 6h 8h 12h 1D 1W 1M`
 
-Plus custom. Tap **Custom TF**, type `7m`, `25m`, `2h`, `5h`, `3d`, `2w`, done. Customs save to your favourites. Non-native timeframes fold accurately from base candles, weekly buckets start Monday UTC, monthly follows the calendar.
+Plus custom. Tap **Custom TF**, type `7s`, `20s`, `7m`, `25m`, `2h`, `5h`, `3d`, `2w`, done. Customs save to your favourites. Non-native timeframes fold accurately from base candles, weekly buckets start Monday UTC, monthly follows the calendar.
+
+Seconds accuracy, plain: Binance, OKX and Upbit serve native 1s history, Gate.io native 10s (so 10s/30s fold from real bars). Every other exchange and OANDA build seconds bars live from their own trade stream or 1s price polls, starting empty when you open the chart, history grows while you watch. No fake bars folded down from 1m, ever. Ticker-polled sources show volume 0 on seconds bars instead of a made-up number.
 
 ## Run it
 
@@ -111,7 +115,7 @@ flowchart LR
 | Module | Job | Files | Status |
 |---|---|---|---|
 | App shell | Entry, layout, theme toggle, Tradingo logo, install button, global styles | `index.html`, `src/main.tsx`, `src/App.tsx`, `src/styles.css`, `src/vite-env.d.ts` | Live |
-| `tv` | Live chart embed, symbol resolve, history bars, live subscribe, custom timeframes, bot candle themes | `src/modules/tv/TvChart.tsx`, `src/modules/tv/datafeed.ts`, `src/modules/tv/exchanges.ts`, `src/modules/tv/stream.ts`, `src/modules/tv/fold.ts` | Live |
+| `tv` | Live chart embed, symbol resolve, history bars, live subscribe, custom timeframes, bot candle themes | `src/modules/tv/TvChart.tsx`, `src/modules/tv/datafeed.ts`, `src/modules/tv/exchanges.ts`, `src/modules/tv/stream.ts`, `src/modules/tv/fold.ts`, `src/modules/tv/seconds.ts` | Live |
 | `chart` | Own canvas engine with pan, pinch, price squeeze, top bar, bottom bar and right rail | `src/modules/chart/ChartCanvas.tsx`, `src/modules/chart/TopBar.tsx`, `src/modules/chart/BottomBar.tsx`, `src/modules/chart/RightRail.tsx` | Kept in repo |
 | `feed` | Own feed layer for the canvas engine: search, fetch, subscribe, folding | `src/modules/feed/feed.ts`, `src/modules/feed/exchanges.ts`, `src/modules/feed/stream.ts`, `src/modules/feed/fold.ts` | Kept in repo |
 | `drawing` | Drawing tool definitions, flyout toolbar, SVG icons, fib levels | `src/modules/drawing/LeftToolbar.tsx`, `src/modules/drawing/ToolIcon.tsx`, `src/modules/drawing/tools.ts`, `src/modules/drawing/types.ts` | Kept in repo |
@@ -213,16 +217,19 @@ One module, one job. No big files.
 ## Graphify
 
 - Small repo, graphify not needed yet. Rule: graphify only large repos, 50+ files, 10k+ lines, many modules.
-- Log: 2026-12-28 checked, repo under threshold, skipped. Re-check when modules grow.
+- Log: 2026-12-28 checked, repo under threshold, skipped. Re-checked 2026-12-28 after the module map update, still small, skipped again. Next check when the repo crosses 50+ files or 10k+ lines.
 
 ## Roadmap bits
 
 - [x] 16 crypto exchanges real-time, forex and gold proxy
-- [x] All 19 timeframes plus custom
+- [x] All 25 timeframes (seconds included) plus custom
 - [x] Dark and light bot candles, clean chart default
-- [x] Installable PWA, tiny side install button
-- [ ] `OANDA_TOKEN` secret in Cloudflare
-- [ ] Custom domain once approved
+- [x] Installable PWA, tiny side install button, new app icon
+- [x] Default chart `BINANCE:BTCUSDT`, Tradingo logo theme aware
+- [x] Seconds timeframes, native history where served, live-built elsewhere, no fake bars
+- [ ] `OANDA_TOKEN` secret in Cloudflare, forex and gold go live after that
+- [ ] tradingo.eu.org domain once approved
+- [ ] README screenshot, waiting on a real phone screenshot, no fake one
 - [ ] UI polish pass, hauli hauli
 
 ---
