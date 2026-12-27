@@ -11,7 +11,9 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer;background:
 .seg button{padding:4px 11px;border-radius:99px;color:#98a3b3;font-size:13px}
 .seg button.on{background:#0fa35c;color:#fff}
 .spacer{flex:1}.icon{font-size:17px;padding:5px 8px;border-radius:9px}.icon:hover{background:#1e263d}
-.favbar{display:flex;gap:6px;padding:6px 12px;background:#141a2a;border-bottom:1px solid #252e47;overflow-x:auto;white-space:nowrap}
+.favbar{display:flex;gap:6px;padding:6px 10px;background:#141a2a;border:1px solid #252e47;overflow-x:auto;white-space:nowrap;max-width:92vw}
+.favbar.float{position:fixed;z-index:40;border-radius:12px;box-shadow:0 8px 28px #0009;touch-action:none}
+.grip{cursor:grab;color:#98a3b3;padding:4px 2px;touch-action:none;user-select:none}
 .favbar button{padding:4px 11px;border:1px solid #252e47;border-radius:99px;color:#98a3b3;font-size:13px}
 .favbar button.on{color:#2ee66b;border-color:#0fa35c}
 .main{flex:1;display:flex;min-height:0}

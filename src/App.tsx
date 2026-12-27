@@ -31,7 +31,7 @@ export default function App(){
    openSettings={()=>setShowSettings(true)}
    undo={()=>{const prev=undoStack.current.pop();if(prev){redoStack.current.push(drawings);setAllDraw({...allDraw,[symbol]:prev})}}}
    redo={()=>{const next=redoStack.current.pop();if(next){undoStack.current.push(drawings);setAllDraw({...allDraw,[symbol]:next})}}}/>
-  <FavouritesBar favs={favs} tool={tool} setTool={setTool}/>
+  <FavouritesBar favs={favs} setFavs={setFavs} tool={tool} setTool={setTool}/>
   <div className="main">
    <LeftToolbar tool={tool} setTool={setTool} favs={favs} clear={()=>setDrawings([])}
     toggleFav={t=>setFavs(favs.includes(t)?favs.filter(x=>x!==t):[...favs,t])}/>
