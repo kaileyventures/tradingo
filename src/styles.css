@@ -25,10 +25,10 @@ input,textarea{user-select:text;-webkit-user-select:text}
 .tvchart{position:absolute;inset:0}
 .tvchart iframe{width:100%;height:100%;border:0;display:block}
 .tverr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#98a3b3;padding:24px;text-align:center}
-.brandwrap{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));left:44px;width:200px;height:118px;z-index:30;pointer-events:none;background:#111521;color:#fff;display:flex;align-items:flex-end;padding:0 0 8px 10px}
+.brandwrap{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));left:0;width:104px;height:104px;z-index:30;pointer-events:none;background:#111521;color:#fff;display:flex;align-items:flex-end;padding:0 0 8px 10px}
 .brandlogo{width:30px;height:30px;display:block}
 .devfoot{position:absolute;right:10px;bottom:calc(4px + env(safe-area-inset-bottom));z-index:30;pointer-events:none;color:#98a3b3;font-size:10px;opacity:.75}
-@media(max-width:760px){.brandwrap{left:44px;bottom:calc(28px + env(safe-area-inset-bottom))}.brandlogo{width:28px;height:28px}}
+@media(max-width:760px){.brandwrap{left:0;bottom:calc(24px + env(safe-area-inset-bottom))}.brandlogo{width:28px;height:28px}}
 
 .themebtn{position:fixed;right:8px;top:calc(50% - 46px);transform:translateY(-50%);z-index:60;
  width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;
