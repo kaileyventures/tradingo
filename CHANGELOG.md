@@ -25,6 +25,7 @@
 - README with module map, data-flow diagram, GSD core and graphify log.
 
 ### Fixed
+- Watchlist prices: Binance CORS proxy, quote polling for crypto and forex/indices, no 0.00000 prime.
 - Best free exchanges fallback chain (Binance vision, OKX, Coinbase, Kraken, KuCoin, Bybit), forex/gold via Deriv, modern dark UI polish.
 - Blank chart: Binance geo-blocked host replaced with data-api.binance.vision, demo fallback on fetch fail.
 - No delayed source anywhere. Stocks removed, the only source was delayed.

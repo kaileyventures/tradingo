@@ -204,7 +204,7 @@ export function TerminalProvider({ children }: { children: ReactNode }) {
     void api
       .getTick(selectedSymbol)
       .then((snapshot) => {
-        if (cancelled || !snapshot) return;
+        if (cancelled || !snapshot?.bid) return;
         updateTick(
           selectedSymbol,
           Number(snapshot.bid),
