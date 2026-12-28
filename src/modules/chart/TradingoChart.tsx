@@ -17,7 +17,7 @@ export default function TradingoChart({theme,onTheme}:{theme:ChartTheme;onTheme:
  const[bars,setBars]=useState<Bar[]>([]);const[status,setStatus]=useState('Loading...');
  const[kind,setKind]=useState<'candles'|'line'>('candles');
  const[ind,setIndState]=useState<Indicators>(()=>load('tradingo:indicators',
-  {ema:false,rsi:false,ict:false,killzones:false}));
+  {ema:false,rsi:false,ict:false,killzones:false,bosob:false}));
  const setInd=(next:Indicators)=>{setIndState(next);
   try{localStorage.setItem('tradingo:indicators',JSON.stringify(next))}catch{/* ignore */}};
  const[kz,setKz]=useState(loadKillzones);const[ict,setIct]=useState(loadIct);
@@ -88,6 +88,8 @@ export default function TradingoChart({theme,onTheme}:{theme:ChartTheme;onTheme:
       onChange={e=>setInd({...ind,killzones:e.target.checked})}/> Killzones</label>
      <label><input type="checkbox" checked={ind.ict}
       onChange={e=>setInd({...ind,ict:e.target.checked})}/> ICT zones</label>
+     <label><input type="checkbox" checked={!!ind.bosob}
+      onChange={e=>setInd({...ind,bosob:e.target.checked})}/> BOS-OB</label>
      <button onClick={()=>{setSettings(false);setIndPop('kz')}}>Killzone settings</button>
      <button onClick={()=>{setSettings(false);setIndPop('ict')}}>ICT zone settings</button>
      <button onClick={()=>setSettings(false)}>Close</button></div>}
