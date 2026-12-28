@@ -24,6 +24,8 @@
 - README with module map, data-flow diagram, GSD core and graphify log.
 
 ### Fixed
+- Best free exchanges fallback chain (Binance vision, OKX, Coinbase, Kraken, KuCoin, Bybit), forex/gold via Deriv, modern dark UI polish.
+- Blank chart: Binance geo-blocked host replaced with data-api.binance.vision, demo fallback on fetch fail.
 - No delayed source anywhere. Stocks removed, the only source was delayed.
 - No silent fallback. A failed or geo-blocked exchange shows honest no-data, never another exchange under its name.
 - Third-party logo hidden in the chart, Tradingo mark in its place.
