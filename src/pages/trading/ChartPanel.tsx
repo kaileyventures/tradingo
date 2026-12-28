@@ -1985,7 +1985,10 @@ export function ChartPanel({
   ]);
 
   return (
-    <div className="relative w-full h-full">
+    <div className="flex w-full h-full">
+      {/* Left drawing toolbar, docked in the page layout */}
+      <DrawingToolRail drawingTool={drawingTool} onDrawingTool={(t) => onDrawingToolSelect?.(t)} magnetMode={magnetMode} onCycleMagnet={onCycleMagnet} drawings={drawings} onUpdateDrawing={onUpdateDrawing} onClearDrawings={onClearDrawings} stayInDrawingMode={stayInDrawingMode} onToggleStayInDrawingMode={onToggleStayInDrawingMode} />
+      <div className="relative flex-1 min-w-0 h-full">
       {/* OHLCV Legend Overlay */}
       <ChartLegendHeader
         selectedSymbol={selectedSymbol}
@@ -2120,8 +2123,7 @@ export function ChartPanel({
       {/* Chart container — cursor is managed imperatively by DrawingToolsManager */}
       <div ref={containerRef} className="w-full h-full" onContextMenu={handleChartContextMenu} />
 
-      {/* Left vertical tool rail (TradingView-style grouped flyouts) */}
-      <DrawingToolRail drawingTool={drawingTool} onDrawingTool={(t) => onDrawingToolSelect?.(t)} magnetMode={magnetMode} onCycleMagnet={onCycleMagnet} drawings={drawings} onUpdateDrawing={onUpdateDrawing} onClearDrawings={onClearDrawings} stayInDrawingMode={stayInDrawingMode} onToggleStayInDrawingMode={onToggleStayInDrawingMode} />
+      </div>
     </div>
   );
 }
