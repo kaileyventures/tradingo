@@ -170,6 +170,7 @@ export async function exchangeCandles(req: CandleRequest): Promise<Candle[]> {
   }
   const tf = req.timeframe, lim = Math.min(1000, req.limit ?? 1000);
   const tries: (() => Promise<Candle[]>)[] = [
+    async () => (await fetchJson(`/api/binance?path=klines&symbol=${base}USDT&interval=${tf}&limit=${lim}`)).map((k: BinanceKline) => klineToCandle(k)),
     async () => (await fetchJson(`https://data-api.binance.vision/api/v3/klines?symbol=${base}USDT&interval=${tf}&limit=${lim}`)).map((k: BinanceKline) => klineToCandle(k)),
     async () => (await fetchJson(`https://www.okx.com/api/v5/market/candles?instId=${base}-USDT&bar=${tf.replace("m", "m").replace("h", "H").replace("d", "D").replace("w", "W")}&limit=${Math.min(300, lim)}`)).data.map((k: string[]) => candle(+k[0], k[1], k[2], k[3], k[4], k[5])).reverse(),
     async () => (await fetchJson(`https://api.exchange.coinbase.com/products/${base}-USD/candles?granularity=${TF_SEC[tf] ?? 3600}`)).map((k: number[]) => candle(k[0], k[3], k[2], k[1], k[4], k[5])).reverse(),
@@ -205,6 +206,39 @@ export function createBinanceMarketData(options: BinanceOptions = {}): MarketDat
   let reconnectAttempt = 0;
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   let closedByUs = false;
+  let pollTimer: ReturnType<typeof setInterval> | null = null;
+  // Watchlist prices come only from tick events; the bookTicker socket is
+  // unreliable from some networks, so poll quotes and emit ticks too.
+  const pollQuotes = async () => {
+    await Promise.all(names.map(async (name) => {
+      try {
+        const pair = toBinancePair(name);
+        if (!pair) return;
+        let bid = 0, ask = 0;
+        if (pair.startsWith("oanda:")) {
+          try {
+            const j = await fetchJson(`/api/candles?symbol=${name}&tf=1m&count=2`);
+            bid = ask = +(j.candles?.[j.candles.length - 1]?.c ?? 0);
+          } catch { /* Deriv below */ }
+          if (!bid) {
+            const rows = await derivCandles("frx" + name, { symbol: name, timeframe: "1m", limit: 2 });
+            bid = ask = rows[rows.length - 1]?.close ?? 0;
+          }
+        } else {
+          try {
+            const d = await fetchJson(`/api/binance?path=ticker/bookTicker&symbol=${pair}`);
+            bid = Number(d.bidPrice); ask = Number(d.askPrice);
+          } catch { /* OKX below */ }
+          if (!bid) {
+            const base = name.replace(/USD$/, "");
+            const d = await fetchJson(`https://www.okx.com/api/v5/market/ticker?instId=${base}-USDT`);
+            bid = Number(d.data?.[0]?.bidPx); ask = Number(d.data?.[0]?.askPx);
+          }
+        }
+        if (bid > 0 && ask > 0) emit({ type: "tick", symbol: name, bid, ask, timestamp: Date.now() });
+      } catch { /* keep last price */ }
+    }));
+  };
 
   const setState = (next: ConnectionState) => {
     if (state === next) return;
@@ -294,16 +328,30 @@ export function createBinanceMarketData(options: BinanceOptions = {}): MarketDat
     getQuote: async (symbol: string): Promise<Quote | null> => {
       const pair = toBinancePair(symbol);
       if (!pair) return null;
-      const response = await doFetch(`${REST_BASE}/ticker/bookTicker?symbol=${pair}`, { signal: AbortSignal.timeout(8000) });
-      if (!response.ok) return null;
-      const data = (await response.json()) as { bidPrice?: string; askPrice?: string };
-      if (data.bidPrice == null || data.askPrice == null) return null;
-      return {
-        symbol,
-        bid: Number(data.bidPrice),
-        ask: Number(data.askPrice),
-        timestamp: Date.now(),
-      };
+      const quote = (bid: number, ask: number): Quote | null =>
+        bid > 0 && ask > 0 ? { symbol, bid, ask, timestamp: Date.now() } : null;
+      if (pair.startsWith("oanda:")) {
+        // Forex/indices: last close from OANDA proxy, else Deriv, else demo.
+        try {
+          const j = await fetchJson(`/api/candles?symbol=${symbol}&tf=1m&count=2`);
+          const last = j.candles?.[j.candles.length - 1];
+          if (last?.c) return quote(+last.c, +last.c);
+        } catch { /* fall through */ }
+        const rows = await derivCandles("frx" + symbol, { symbol, timeframe: "1m", limit: 2 });
+        const last = rows[rows.length - 1];
+        return last ? quote(last.close, last.close) : null;
+      }
+      const base = symbol.replace(/USD$/, "");
+      const tries: (() => Promise<Quote | null>)[] = [
+        async () => { const d = await fetchJson(`/api/binance?path=ticker/bookTicker&symbol=${pair}`);
+          return quote(Number(d.bidPrice), Number(d.askPrice)); },
+        async () => { const d = await fetchJson(`https://www.okx.com/api/v5/market/ticker?instId=${base}-USDT`);
+          const t = d.data?.[0]; return t ? quote(Number(t.bidPx), Number(t.askPx)) : null; },
+        async () => { const d = await fetchJson(`https://api.exchange.coinbase.com/products/${base}-USD/ticker`);
+          return quote(Number(d.bid), Number(d.ask)); },
+      ];
+      for (const t of tries) { try { const q = await t(); if (q) return q; } catch { /* next */ } }
+      return null;
     },
 
     subscribe: (handler: (event: MarketEvent) => void): Unsubscribe => {
@@ -313,10 +361,15 @@ export function createBinanceMarketData(options: BinanceOptions = {}): MarketDat
       };
     },
 
-    connect: () => open(),
+    connect: () => {
+      open();
+      if (!pollTimer) { void pollQuotes(); pollTimer = setInterval(() => void pollQuotes(), 5000); }
+    },
 
     disconnect: () => {
       closedByUs = true;
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = null;
       if (reconnectTimer) clearTimeout(reconnectTimer);
       reconnectTimer = null;
       socket?.close();
