@@ -3,6 +3,8 @@
 ## 2026-12-28
 
 ### Fixed
+- Colour picker now opens in settings: popover had no background colour in theme (transparent/invisible), now solid card background on top layer with click isolation; Canvas settings gets a clear Grid on/off toggle plus vertical/horizontal, checkboxes show tick properly.
+- Accurate data: OANDA real bid/ask spread (was mid, spread 0), live host first, 3m/3d aggregated from real bars instead of wrong timeframe, no stale cache on quotes, crypto chart/watchlist same source chain, per-symbol price precision in watchlist.
 - Tool rail flyouts no longer clip into a thin blank bar over the chart: flyout max height now comes from the chart area instead of a percent of the small rail button, rail buttons shrink on short screens so every group and bottom action stays visible, rail layer raised above chart overlays.
 - Drawing floating bar defaults at bottom above footer instead of top, remembers last dragged position across drawings and refresh, saved position clamped inside chart.
 - Flying favourite and drawing menus never go behind footer bar, drag clamps above chart bottom borderline, menus on top layer.

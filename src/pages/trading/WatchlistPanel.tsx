@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState, useCallback, useMemo } from "react";
 import { Plus, Search, Star } from "lucide-react";
 import { formatNumber, cn } from "../../lib/utils.ts";
+import { getPipDigits } from "./utils.ts";
 import { safeStorage } from "../../lib/safe-storage.ts";
 import { isHyperliquidMode } from "../../hyperliquid/ui/mode.ts";
 
@@ -18,6 +19,7 @@ export interface WatchlistPanelProps {
     assetClass?: string;
     category?: string;
     isActive?: boolean;
+    tickSize?: number;
   }>;
   ticks: Record<string, { bid: number; ask: number; timestamp: number }>;
   selectedSymbol: string;
@@ -102,7 +104,8 @@ function GenericWatchlistPanel({
   const changePct = change != null && first ? (change / first) * 100 : null;
   const hi = candles.length ? Math.max(...candles.map((c) => c.high ?? c.close)) : null;
   const lo = candles.length ? Math.min(...candles.map((c) => c.low ?? c.close)) : null;
-  const source = sel?.category || symbolInfo?.category || sel?.assetClass || "Market";
+  const cat = sel?.category || symbolInfo?.category || sel?.assetClass;
+  const source = cat === "FOREX" || cat === "INDICES" ? "OANDA" : "Binance";
   const initials = (n: string) => n.replace(/USD.*$/, "").slice(0, 2).toUpperCase();
 
   return (
@@ -150,8 +153,8 @@ function GenericWatchlistPanel({
               </button>
               <div className="w-[76px] shrink-0 text-right font-mono text-[11px]">
                 {t ? <>
-                  <div className="text-buy">{formatNumber(t.bid, 5)}</div>
-                  <div className="text-sell">{formatNumber(t.ask, 5)}</div>
+                  <div className="text-buy">{formatNumber(t.bid, getPipDigits(s, s.name))}</div>
+                  <div className="text-sell">{formatNumber(t.ask, getPipDigits(s, s.name))}</div>
                 </> : <span className="text-muted-foreground">--</span>}
               </div>
             </div>
@@ -173,17 +176,17 @@ function GenericWatchlistPanel({
           </span>
         </div>
         <div className="mt-2 flex items-baseline gap-2">
-          <span className="text-2xl font-semibold tabular-nums">{last != null ? formatNumber(last, 5) : "--"}</span>
+          <span className="text-2xl font-semibold tabular-nums">{last != null ? formatNumber(last, getPipDigits(sel, selectedSymbol)) : "--"}</span>
           {change != null && changePct != null && (
             <span className={cn("text-xs font-medium tabular-nums", change >= 0 ? "text-buy" : "text-sell")}>
-              {change >= 0 ? "+" : ""}{formatNumber(change, 5)} ({changePct.toFixed(2)}%)
+              {change >= 0 ? "+" : ""}{formatNumber(change, getPipDigits(sel, selectedSymbol))} ({changePct.toFixed(2)}%)
             </span>
           )}
         </div>
         <div className="mt-2 flex flex-wrap gap-1 text-[10px]">
-          {hi != null && <span className="rounded-full bg-secondary px-2 py-0.5">High {formatNumber(hi, 5)}</span>}
-          {lo != null && <span className="rounded-full bg-secondary px-2 py-0.5">Low {formatNumber(lo, 5)}</span>}
-          {selTick && <span className="rounded-full bg-secondary px-2 py-0.5">Spread {formatNumber(selTick.ask - selTick.bid, 5)}</span>}
+          {hi != null && <span className="rounded-full bg-secondary px-2 py-0.5">High {formatNumber(hi, getPipDigits(sel, selectedSymbol))}</span>}
+          {lo != null && <span className="rounded-full bg-secondary px-2 py-0.5">Low {formatNumber(lo, getPipDigits(sel, selectedSymbol))}</span>}
+          {selTick && <span className="rounded-full bg-secondary px-2 py-0.5">Spread {formatNumber(selTick.ask - selTick.bid, getPipDigits(sel, selectedSymbol))}</span>}
           {changePct != null && <span className={cn("rounded-full px-2 py-0.5", changePct >= 0 ? "bg-emerald-500/15 text-emerald-400" : "bg-red-500/15 text-red-400")}>
             Session {changePct >= 0 ? "+" : ""}{changePct.toFixed(2)}%</span>}
         </div>

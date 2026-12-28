@@ -36,8 +36,8 @@ const SYMBOL_MAP: Record<string, { pair: string; label: string; tickSize: number
   ETHUSD: { pair: "ETHUSDT", label: "Ethereum", tickSize: 0.01 },
   SOLUSD: { pair: "SOLUSDT", label: "Solana", tickSize: 0.01 },
   BNBUSD: { pair: "BNBUSDT", label: "BNB", tickSize: 0.01 },
-  XRPUSD: { pair: "XRPUSDT", label: "XRP", tickSize: 0.0001 },
-  ADAUSD: { pair: "ADAUSDT", label: "Cardano", tickSize: 0.0001 },
+  XRPUSD: { pair: "XRPUSDT", label: "XRP", tickSize: 0.00001 },
+  ADAUSD: { pair: "ADAUSDT", label: "Cardano", tickSize: 0.00001 },
   EURUSD: { pair: "oanda:EURUSD", label: "Euro / U.S. Dollar", tickSize: 0.00001, cat: "FOREX" },
   GBPUSD: { pair: "oanda:GBPUSD", label: "Pound / U.S. Dollar", tickSize: 0.00001, cat: "FOREX" },
   USDJPY: { pair: "oanda:USDJPY", label: "U.S. Dollar / Yen", tickSize: 0.001, cat: "FOREX" },
@@ -152,7 +152,7 @@ const TF_SEC: Record<string, number> = { "1s":1,"5s":5,"15s":15,"30s":30,"1m":60
 // Timeframes no exchange serves directly: aggregate real base bars, never invent.
 const AGG: Record<string,{base:string;factor:number}> = {
   "5s":{base:"1s",factor:5},"15s":{base:"1s",factor:15},"30s":{base:"1s",factor:30},
-  "45m":{base:"15m",factor:3},"3h":{base:"1h",factor:3},
+  "45m":{base:"15m",factor:3},"3h":{base:"1h",factor:3},"3m":{base:"1m",factor:3},"3d":{base:"1d",factor:3},
   "3M":{base:"1M",factor:3},"6M":{base:"1M",factor:6},"12M":{base:"1M",factor:12},
 };
 function aggregate(rows:Candle[],tf:string):Candle[]{
@@ -188,12 +188,6 @@ export async function exchangeCandles(req: CandleRequest): Promise<Candle[]> {
   const tries: (() => Promise<Candle[]>)[] = [
     async () => (await fetchJson(`/api/binance?path=klines&symbol=${base}USDT&interval=${tf}&limit=${lim}`)).map((k: BinanceKline) => klineToCandle(k)),
     async () => (await fetchJson(`https://data-api.binance.vision/api/v3/klines?symbol=${base}USDT&interval=${tf}&limit=${lim}`)).map((k: BinanceKline) => klineToCandle(k)),
-    async () => (await fetchJson(`https://www.okx.com/api/v5/market/candles?instId=${base}-USDT&bar=${tf==="1M"?"1M":tf.replace("h","H").replace("d","D").replace("w","W")}&limit=${Math.min(300, lim)}`)).data.map((k: string[]) => candle(+k[0], k[1], k[2], k[3], k[4], k[5])).reverse(),
-    async () => (await fetchJson(`https://api.exchange.coinbase.com/products/${base}-USD/candles?granularity=${TF_SEC[tf] ?? 3600}`)).map((k: number[]) => candle(k[0], k[3], k[2], k[1], k[4], k[5])).reverse(),
-    async () => { const j = await fetchJson(`https://api.kraken.com/0/public/OHLC?pair=${base === "BTC" ? "XBT" : base}USD&interval=${(TF_SEC[tf] ?? 3600) / 60}`);
-      const rows = Object.values(j.result).find(Array.isArray) as unknown[][]; return rows.map((k) => candle(+String(k[0]), k[1], k[2], k[3], k[4], k[6])); },
-    async () => (await fetchJson(`https://api.kucoin.com/api/v1/market/candles?type=${tf.replace("m","min").replace("h","hour").replace("d","day").replace("w","week").replace("M","month")}&symbol=${base}-USDT`)).data.map((k: string[]) => candle(+k[0], k[1], k[3], k[4], k[2], k[5])).reverse(),
-    async () => (await fetchJson(`https://api.bybit.com/v5/market/kline?category=spot&symbol=${base}USDT&interval=${tf === "1d" ? "D" : tf === "1w" ? "W" : tf === "1M" ? "M" : (TF_SEC[tf] ?? 3600) / 60}&limit=${lim}`)).result.list.map((k: string[]) => candle(+k[0], k[1], k[2], k[3], k[4], k[5])).reverse(),
   ];
   for (let attempt = 0; attempt < 2; attempt++) {
     for (const t of tries) { try { const rows = (await t()).filter((c) => Number.isFinite(c.close) && c.close > 0); if (rows.length) return agg ? aggregate(rows, req.timeframe) : rows; } catch { /* next */ } }
@@ -226,7 +220,7 @@ export function createBinanceMarketData(options: BinanceOptions = {}): MarketDat
         if (pair.startsWith("oanda:")) {
           try {
             const j = await fetchJson(`/api/candles?symbol=${name}&tf=1m&count=2`);
-            bid = ask = +(j.candles?.[j.candles.length - 1]?.c ?? 0);
+            bid = +(j.quote?.bid ?? 0); ask = +(j.quote?.ask ?? 0);
           } catch { /* keep last */ }
         } else {
           try {
@@ -239,7 +233,7 @@ export function createBinanceMarketData(options: BinanceOptions = {}): MarketDat
             bid = Number(d.data?.[0]?.bidPx); ask = Number(d.data?.[0]?.askPx);
           }
         }
-        if (bid > 0 && ask > 0) emit({ type: "tick", symbol: name, bid, ask, timestamp: Date.now() });
+        if (bid > 0 && ask >= bid) emit({ type: "tick", symbol: name, bid, ask, timestamp: Date.now() });
       } catch { /* keep last price */ }
     }
   };
@@ -286,7 +280,7 @@ export function createBinanceMarketData(options: BinanceOptions = {}): MarketDat
         const data = payload.data;
         if (!data?.s || data.b == null || data.a == null) return;
         const symbol = fromBinancePair(data.s);
-        if (!symbol) return;
+        if (!symbol || !(Number(data.a) >= Number(data.b) && Number(data.b) > 0)) return;
         emit({
           type: "tick",
           symbol,
@@ -333,13 +327,12 @@ export function createBinanceMarketData(options: BinanceOptions = {}): MarketDat
       const pair = toBinancePair(symbol);
       if (!pair) return null;
       const quote = (bid: number, ask: number): Quote | null =>
-        bid > 0 && ask > 0 ? { symbol, bid, ask, timestamp: Date.now() } : null;
+        bid > 0 && ask >= bid ? { symbol, bid, ask, timestamp: Date.now() } : null;
       if (pair.startsWith("oanda:")) {
         // Forex/indices: OANDA proxy only.
         try {
           const j = await fetchJson(`/api/candles?symbol=${symbol}&tf=1m&count=2`);
-          const last = j.candles?.[j.candles.length - 1];
-          if (last?.c) return quote(+last.c, +last.c);
+          if (j.quote?.bid && j.quote?.ask) return quote(+j.quote.bid, +j.quote.ask);
         } catch { /* fall through */ }
         return null;
       }

@@ -50,7 +50,7 @@ function Check({ label, checked, onChange, hint, indent }: {
   return (
     <label className={cn("flex cursor-pointer items-center gap-2.5 py-[7px] text-sm text-foreground", indent && "ml-7")}>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)}
-        className="h-[18px] w-[18px] shrink-0 cursor-pointer appearance-none rounded-[4px] border border-muted-foreground/60 bg-transparent checked:border-foreground checked:bg-foreground checked:[background-image:url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 12%22><path d=%22M2 6.5 4.8 9 10 3%22 fill=%22none%22 stroke=%22%23111%22 stroke-width=%222%22/></svg>')] checked:bg-center checked:bg-no-repeat" />
+        className="h-[18px] w-[18px] shrink-0 cursor-pointer accent-[#26c6da]" />
       <span>{label}{hint && <span className="block text-xs text-muted-foreground">{hint}</span>}</span>
     </label>
   );
@@ -182,6 +182,9 @@ function CanvasTab({ prefs, theme }: { prefs: ChartPreferences; theme: ChartColo
           options={[["solid", "Solid"], ["gradient", "Gradient"]]} />
         <Swatch value={prefs.colorBackground} fallback={theme.background} onChange={(v) => set({ colorBackground: v })} />
       </Row>
+      <Check label="Grid" hint="Turn grid lines on or off"
+        checked={prefs.gridVert || prefs.gridHorz}
+        onChange={(v) => set({ gridVert: v, gridHorz: v, showGrid: v })} />
       <div className="flex items-center gap-4">
         <span className="w-52"><Check label="Vertical grid lines" checked={prefs.gridVert} onChange={(v) => set({ gridVert: v, showGrid: v || prefs.gridHorz })} /></span>
         <Swatch value={prefs.colorGrid} fallback={theme.grid} onChange={(v) => set({ colorGrid: v })} />

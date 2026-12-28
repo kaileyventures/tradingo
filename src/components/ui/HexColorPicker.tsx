@@ -174,20 +174,23 @@ export default function HexColorPicker({ value, onChange, title, className }: {
   const swatch = (color: string, label: string) => (
     <button key={label + color} type="button" title={color} onClick={() => pick(color)}
       className={cn("h-[18px] w-full cursor-pointer rounded-[3px] border border-black/30",
-        normalizeHex(value) === normalizeHex(color) && "ring-2 ring-primary ring-offset-1 ring-offset-popover")}
+        normalizeHex(value) === normalizeHex(color) && "ring-2 ring-primary ring-offset-1 ring-offset-card")}
       style={{ background: `linear-gradient(${color}, ${color}), ${CHECKER}` }} />
   );
 
   return (
     <>
-      <button ref={btnRef} type="button" title={title ?? value.toUpperCase()} onClick={toggle}
+      <button ref={btnRef} type="button" title={title ?? value.toUpperCase()}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => { e.stopPropagation(); toggle(); }}
         className={cn("h-7 w-10 shrink-0 cursor-pointer rounded-md border border-border p-[3px]", className)}>
         <span className="block h-full w-full rounded-[3px]"
           style={{ background: `linear-gradient(${value}, ${value}), ${CHECKER}` }} />
       </button>
       {open && createPortal(
         <div ref={popRef} style={{ left: pos.left, top: pos.top }}
-          className="fixed z-[120] max-h-[calc(100vh-16px)] w-[252px] overflow-y-auto rounded-lg border border-border bg-popover p-2.5 shadow-xl">
+          onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}
+          className="fixed z-[999] max-h-[calc(100vh-16px)] w-[252px] overflow-y-auto rounded-lg border border-border bg-card p-2.5 text-card-foreground shadow-2xl">
           <div className="grid grid-cols-10 gap-1">{PALETTE.slice(0, 8).map((c) => swatch(c, "g"))}</div>
           <div className="mt-1 grid grid-cols-10 gap-1">{PALETTE.slice(8).map((c) => swatch(c, "p"))}</div>
 

@@ -24,9 +24,10 @@ export function getPipDigits(
 function _symbolNameDecimals(symbolName?: string): number {
   if (!symbolName) return 5;
   const n = symbolName.toUpperCase();
-  if (n.includes("JPY") || n.includes("XAU") || n.includes("GOLD")) return 3;
+  if (n.includes("JPY")) return 3;
+  if (n.includes("XAU") || n.includes("GOLD") || n.includes("XAG")) return 2;
   if (n.includes("BTC") || n.includes("ETH")) return 2;
-  if (n.includes("US30") || n.includes("SPX") || n.includes("NAS") || n.includes("DAX")) return 2;
+  if (["US30","SPX","NAS","GER","UK100"].some((k) => n.includes(k))) return 1;
   return 5;
 }
 
