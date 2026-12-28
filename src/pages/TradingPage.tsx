@@ -229,6 +229,7 @@ export function TradingPage() {
               magnetMode={chartPrefs.magnetMode}
               onCycleMagnet={cycleMagnetMode}
               stayInDrawingMode={chartPrefs.stayInDrawingMode}
+              onToggleStayInDrawingMode={() => updateChartPreferences({ stayInDrawingMode: !chartPrefs.stayInDrawingMode })}
               positions={chartPositions}
               orders={chartOrders}
               tick={replayCandles ? undefined : tick}

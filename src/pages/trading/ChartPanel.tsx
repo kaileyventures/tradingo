@@ -226,6 +226,7 @@ export interface ChartPanelProps {
   onCycleMagnet?: () => void;
   /** Keep the drawing tool armed after each placement. */
   stayInDrawingMode?: boolean;
+  onToggleStayInDrawingMode?: () => void;
   positions: Position[];
   orders: Order[];
   tick?: { bid: number; ask: number; timestamp: number };
@@ -1099,6 +1100,7 @@ export function ChartPanel({
   magnetMode = "none",
   onCycleMagnet,
   stayInDrawingMode = false,
+  onToggleStayInDrawingMode,
   positions,
   orders,
   tick,
@@ -2119,7 +2121,7 @@ export function ChartPanel({
       <div ref={containerRef} className="w-full h-full" onContextMenu={handleChartContextMenu} />
 
       {/* Left vertical tool rail (TradingView-style grouped flyouts) */}
-      <DrawingToolRail drawingTool={drawingTool} onDrawingTool={(t) => onDrawingToolSelect?.(t)} magnetMode={magnetMode} onCycleMagnet={onCycleMagnet} drawings={drawings} onUpdateDrawing={onUpdateDrawing} onClearDrawings={onClearDrawings} />
+      <DrawingToolRail drawingTool={drawingTool} onDrawingTool={(t) => onDrawingToolSelect?.(t)} magnetMode={magnetMode} onCycleMagnet={onCycleMagnet} drawings={drawings} onUpdateDrawing={onUpdateDrawing} onClearDrawings={onClearDrawings} stayInDrawingMode={stayInDrawingMode} onToggleStayInDrawingMode={onToggleStayInDrawingMode} />
     </div>
   );
 }

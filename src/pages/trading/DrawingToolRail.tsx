@@ -1,4 +1,4 @@
-import { Activity, AlignJustify, AlignStartHorizontal, ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpRight, AudioWaveform, Brush, ChartLine, Circle, Clock, Crosshair, Equal, Expand, Eye, EyeOff, Fan, GitFork, Grid3x3, GripVertical, Highlighter, Info, Layers, Layers3, Lock, Magnet, MessageSquare, Minus, Mountain, MousePointer2, MoveHorizontal, MoveRight, MoveUpRight, MoveVertical, PenTool, Pin, Rainbow, Repeat, Route, Rows3, Ruler, Shell, Slice, Spline, Square, SquareDashed, Star, StickyNote, Tag, Trash2, TrendingUp, Triangle, Type, Unlock, Waves, Waypoints, type LucideIcon } from "lucide-react";
+import { Activity, Flag, Image, Lightbulb, Pencil, Smile, Table, AlignJustify, AlignStartHorizontal, ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpRight, AudioWaveform, Brush, ChartLine, Circle, Clock, Crosshair, Equal, Expand, Eye, EyeOff, Fan, GitFork, Grid3x3, GripVertical, Highlighter, Info, Layers, Layers3, Lock, Magnet, MessageSquare, Minus, Mountain, MousePointer2, MoveHorizontal, MoveRight, MoveUpRight, MoveVertical, PenTool, Pin, Rainbow, Repeat, Route, Rows3, Ruler, Shell, Slice, Spline, Square, SquareDashed, Star, StickyNote, Tag, Trash2, TrendingUp, Triangle, Type, Unlock, Waves, Waypoints, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useDragOffset } from "../../hooks/useDragOffset.ts";
 import { cn } from "../../lib/utils.ts";
@@ -103,14 +103,28 @@ const GROUPS: ToolGroup[] = [
       { tool: "arc", icon: Rainbow, label: "Arc" },
       { tool: "curve", icon: Spline, label: "Curve" },
       { tool: "doublecurve", icon: Waves, label: "Double curve" }] }] },
-  { id: "text", icon: Type, label: "Text", sections: [
-    { label: "TEXT", tools: [
+  { id: "text", icon: Type, label: "Text and notes", sections: [
+    { label: "TEXT AND NOTES", tools: [
       { tool: "text", icon: Type, label: "Text" },
       { tool: "note", icon: StickyNote, label: "Note" },
       { tool: "pricenote", icon: Tag, label: "Price note" },
       { tool: "pin", icon: Pin, label: "Pin" },
-      { tool: "callout", icon: MessageSquare, label: "Callout" }] }] },
+      { tool: "table", icon: Table, label: "Table" },
+      { tool: "callout", icon: MessageSquare, label: "Callout" },
+      { tool: "comment", icon: MessageSquare, label: "Comment" },
+      { tool: "pricelabel", icon: Tag, label: "Price label" },
+      { tool: "signpost", icon: Pin, label: "Signpost" },
+      { tool: "flagmark", icon: Flag, label: "Flag mark" }] },
+    { label: "CONTENT", tools: [
+      { tool: "image", icon: Image, label: "Image" },
+      { tool: "post", icon: MessageSquare, label: "Post" },
+      { tool: "idea", icon: Lightbulb, label: "Idea" }] }] },
 ];
+
+const EMOJIS = "😀😃😄😁😆😅🤣😂🙂🙃😉😊😇🥰😍🤩😘😗☺️😚😙🥲😋😛😜🤪😝🤑🤗🤭🤫🤔🤐🤨😐😑😶😏😒🙄😬🤥😌😔😪🤤😴😷🤒🤕🤢🤮🤧🥵🥶🥴😵🤯🤠🥳🥸😎🤓🧐😕😟🙁☹️😮😯😲😳🥺😦😧😨😰😥😢😭😱😖😣😞😓😩😫🥱😤😡😠🤬😈👿💀☠️💩🤡👹👺👻👽👾🤖😺😸😹😻😼😽🙀😿😾🙈🙉🙊💋💌💘💝💖💗💓💞💕💟❣️💔❤️🧡💛💚💙💜🖤🤍🤎💯💢💥💫💦💨🕳️💣💬👁️‍🗨️🗨️🗯️💭💤👋🤚🖐️✋🖖👌🤌🤏✌️🤞🤟🤘🤙👈👉👆🖕👇☝️👍👎✊👊🤛🤜👏🙌👐🤲🤝🙏✍️💅🤳💪🦾🦿🦵🦶👂🦻👃🧠🫀🫁🦷🦴👀👁️👅👄";
+const STICKERS = "🚀📈📉💎🔥⭐🌙☀️⚡🎯🏆💰💵🪙🐂🐻🦅🐺🦁🐯🐸🦄🐉🌈🍀🎲♠️♥️♦️♣️✅❌⚠️🔔📌📍🧲🛡️⚔️🏹🎣🧭⏰📅🔮🪄🎩👑💡🔑🔓🔒";
+const ICONS = "★☆▲△▼▽◆◇●○■□✚✖✔✘⚑⚐➤➜⬆⬇⬅➡↗↘↙↖⤴⤵⟳⟲∞±×÷≈≠≤≥∑πΩαβλΔθφΨ$€£¥₹₿%#@&!?";
+
 
 function RailButton({ icon: Icon, title, active, onClick }: {
   icon: LucideIcon; title: string; active?: boolean; onClick: () => void;
@@ -158,7 +172,7 @@ function RailGroup({ group, activeTool, open, onToggle, onSelect, favs, onFav }:
   );
 }
 
-export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none", onCycleMagnet, drawings = [], onUpdateDrawing, onClearDrawings }: {
+export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none", onCycleMagnet, drawings = [], onUpdateDrawing, onClearDrawings, stayInDrawingMode = false, onToggleStayInDrawingMode }: {
   drawingTool: DrawingTool;
   onDrawingTool: (t: DrawingTool) => void;
   magnetMode?: MagnetMode;
@@ -166,8 +180,11 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
   drawings?: DrawingLine[];
   onUpdateDrawing?: (d: DrawingLine) => void;
   onClearDrawings?: () => void;
+  stayInDrawingMode?: boolean;
+  onToggleStayInDrawingMode?: () => void;
 }) {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [emojiTab, setEmojiTab] = useState<"Emojis"|"Stickers"|"Icons">("Emojis");
   const [hidden, setHidden] = useState(false);
   const [favVertical, setFavVertical] = useState(() => localStorage.getItem("tradingo:fav-vertical") === "1");
   const [favs, setFavs] = useState<DrawingTool[]>(() => {
@@ -240,9 +257,36 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
             onToggle={() => setOpenGroup((o) => (o === g.id ? null : g.id))}
             onSelect={select} favs={favs} onFav={toggleFav} />
         ))}
+        <div className="relative">
+          <RailButton icon={Smile} title="Emojis, stickers, icons" active={drawingTool === "emoji"}
+            onClick={() => setOpenGroup((o) => (o === "emoji" ? null : "emoji"))} />
+          {openGroup === "emoji" && (
+            <div className="absolute bottom-0 left-full z-30 ml-1 w-[320px] rounded-md border border-border bg-[#1e222d] shadow-xl">
+              <div className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                {emojiTab === "Emojis" ? "Smiles & People" : emojiTab}
+              </div>
+              <div className="grid max-h-[45vh] grid-cols-8 gap-0.5 overflow-y-auto p-2">
+                {[...(emojiTab === "Emojis" ? EMOJIS : emojiTab === "Stickers" ? STICKERS : ICONS)].map((ch, i) => (
+                  <button key={i} type="button" title={ch}
+                    className="flex h-9 items-center justify-center rounded text-xl hover:bg-secondary"
+                    onClick={() => { try { localStorage.setItem("tradingo:pending-emoji", ch); } catch { /* ignore */ }
+                      onDrawingTool("emoji"); setOpenGroup(null); }}>{ch}</button>
+                ))}
+              </div>
+              <div className="flex border-t border-border/50">
+                {(["Emojis","Stickers","Icons"] as const).map((tab) => (
+                  <button key={tab} type="button" onClick={() => setEmojiTab(tab)}
+                    className={cn("flex-1 py-2 text-sm", emojiTab === tab ? "border-t-2 border-primary text-primary" : "text-muted-foreground hover:text-foreground")}>{tab}</button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
         <div className="my-0.5 w-full border-t border-border/50" />
         <RailButton icon={Magnet} title={`Magnet: ${magnetMode}`} active={magnetMode !== "none"}
           onClick={() => onCycleMagnet?.()} />
+        <RailButton icon={Pencil} title={stayInDrawingMode ? "Stay in drawing mode: on" : "Stay in drawing mode: off"}
+          active={stayInDrawingMode} onClick={() => onToggleStayInDrawingMode?.()} />
         <RailButton icon={allLocked ? Lock : Unlock} title={allLocked ? "Unlock all drawings" : "Lock all drawings"}
           active={allLocked} onClick={() => patchAll({ locked: !allLocked })} />
         <RailButton icon={allHidden ? EyeOff : Eye} title={allHidden ? "Show all drawings" : "Hide all drawings"}

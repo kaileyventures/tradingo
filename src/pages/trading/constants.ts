@@ -146,7 +146,9 @@ export type DrawingTool =
   | "fibtrendtime" | "pitchfan" | "gannsquarefixed"
   | "elliottcorrection" | "elliotttriangle" | "elliottdouble" | "elliotttriple"
   | "positionforecast" | "barspattern" | "ghostfeed" | "sector"
-  | "anchoredvwap" | "fixedvp" | "anchoredvp" | "arrowmarker";
+  | "anchoredvwap" | "fixedvp" | "anchoredvp" | "arrowmarker"
+  | "table" | "comment" | "pricelabel" | "signpost" | "flagmark"
+  | "image" | "post" | "idea" | "emoji";
 
 /** Stored drawing kinds (excludes placement-only aliases). */
 export type DrawingType = Exclude<

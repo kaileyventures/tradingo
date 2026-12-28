@@ -6,6 +6,7 @@
 - Real data only: demo seeded bars no longer mix with live quotes (fake BTC drop line), crypto history retries real exchanges, forex/indices OANDA only, quote polling sequential so ADAUSD price shows.
 
 ### Added
+- Remaining tools: Text and Notes (Table, Comment, Price label, Signpost, Flag mark), Content (Image, Post, Idea), emoji/sticker/icon picker placing on chart, stay-in-drawing-mode pencil in bottom rail with magnet, lock, hide, delete.
 - Drawing flyouts by exact sections: Lines/Channels/Pitchforks, Fibonacci/Gann, Chart Patterns/Elliott Waves/Cycles, Forecasting/Volume-Based/Measurers, Brushes/Arrows/Shapes, with Schiff pitchforks, Pitchfan, Gann square fixed, Elliott variants, position forecast, bars pattern, ghost feed, sector, anchored VWAP and volume profiles, arrow marker, shortcuts and star favourites.
 - Right sidebar watchlist layout: Symbol/Last columns, symbol icons, selected row outline, symbol detail card with source, Open badge, big price, change and performance chips, far-right icon rail. Sample news removed, no fake news.
 - All TradingView drawing tools in left rail flyouts: lines, channels, fib, gann, patterns, shapes, text, brush, measure/forecast, magnet, lock, hide, delete, favourite star. Floating favourite pill bar with grip drag and double-click vertical/horizontal.

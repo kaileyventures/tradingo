@@ -326,6 +326,12 @@ export class DrawingToolsManager {
     if (tool === "text" || tool === "note" || tool === "pricenote" || tool === "pin")
       return { ...two, type: tool === "text" ? "text" : tool, text: tool === "pricenote" ? String(p1.price) : "Text" };
     if (tool === "callout") return { ...two, type: "callout", text: "Text" };
+    if (["table","comment","pricelabel","signpost","flagmark","image","post","idea","emoji"].includes(tool)) {
+      const txt: Record<string,string> = { table: "A | B\n1 | 2", comment: "Comment", pricelabel: String(p1.price),
+        signpost: "Signpost", flagmark: "\u2691", image: "\u{1F5BC} Image", post: "Post", idea: "\u{1F4A1} Idea",
+        emoji: (()=>{ try { return localStorage.getItem("tradingo:pending-emoji") || "\u{1F600}"; } catch { return "\u{1F600}"; } })() };
+      return { ...two, type: tool as DrawingType, text: txt[tool], fontSize: tool === "emoji" ? 32 : undefined };
+    }
     if (tool === "infoline" || tool === "trendangle") return { ...two, type: "trendline" };
     if (["regression","flattop","disjoint"].includes(tool))
       return { ...two, type: "channel", time3: p1.time, price3: 2 * p1.price - p2.price };
@@ -629,7 +635,7 @@ export class DrawingToolsManager {
     // Take the event over so the chart doesn't pan while drawing.
     e.preventDefault();
     e.stopPropagation();
-    if (["horizontal","vertical","text","note","pricenote","pin","arrowup","arrowdown"].includes(this.tool)) {
+    if (["horizontal","vertical","text","note","pricenote","pin","arrowup","arrowdown","table","comment","pricelabel","signpost","flagmark","image","post","idea","emoji"].includes(this.tool)) {
       this.commitDrawing(this.makeNew(this.tool, pt, pt));
       return;
     }

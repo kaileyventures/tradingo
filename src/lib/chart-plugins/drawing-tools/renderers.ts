@@ -667,6 +667,11 @@ function renderGeneric(scope: BitmapCoordinatesRenderingScope, e: ResolvedEntry)
   else if (t === "sine") { const ctx=scope.context; ctx.save(); ctx.strokeStyle=c; ctx.beginPath();
     for(let i=0;i<=60;i++){const x=a.x+(b.x-a.x)*i/60,y=(a.y+b.y)/2+Math.sin(i/60*Math.PI*4)*(b.y-a.y)/2;
       i?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.stroke(); ctx.restore(); }
+  else if (["table","comment","pricelabel","signpost","flagmark","image","post","idea","emoji"].includes(t)) {
+    if (t === "table") { const ctx=scope.context; ctx.save(); ctx.strokeStyle=c;
+      ctx.strokeRect(a.x,a.y,110,44); line({x:a.x,y:a.y+22},{x:a.x+110,y:a.y+22});
+      line({x:a.x+55,y:a.y},{x:a.x+55,y:a.y+44}); ctx.restore(); }
+    label(e.d.text ?? t, a); }
   else if (t === "note" || t === "pricenote" || t === "pin" || t === "callout") {
     if (t==="callout") line(a,b); label(e.d.text ?? "Text", t==="callout"?b:a); }
   else if (t === "arrowup" || t === "arrowdown") { const up=t==="arrowup";
