@@ -3,6 +3,7 @@
 ## 2026-12-28
 
 ### Added
+- Forex and indices from OANDA proxy: EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, XAUUSD, XAGUSD, US30, NAS100, SPX500, GER40, UK100.
 - Live Binance feed by default with 1000 bars history, favourite drawing tools floating bar.
 - OpenCharts terminal as the Tradingo app, TradingView widgets and logo removed.
 - Chart pan in crosshair too, time axis drag zoom direction fixed, zoom buttons and keyboard zoom.
