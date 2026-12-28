@@ -10,6 +10,7 @@
 - Real data only: demo seeded bars no longer mix with live quotes (fake BTC drop line), crypto history retries real exchanges, forex/indices OANDA only, quote polling sequential so ADAUSD price shows.
 
 ### Added
+- Favourite bar smooth pointer drag like an app, item follows cursor and others shift animated, solid bar colour; News moved to right sidebar tab with real calendar events, floating News box over chart removed; AUTO button bottom right auto fits price scale to visible candles.
 - Favourite bar items can be dragged to reorder, order saved; bar corners small 8px radius instead of full pill.
 - Drawing toolbar docked in page layout instead of floating over chart, hide/show toggle at bottom, collapsed strip to reopen, choice saved.
 - Remaining tools: Text and Notes (Table, Comment, Price label, Signpost, Flag mark), Content (Image, Post, Idea), emoji/sticker/icon picker placing on chart, stay-in-drawing-mode pencil in bottom rail with magnet, lock, hide, delete.

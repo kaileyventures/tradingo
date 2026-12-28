@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { List, Rows3, Wallet } from "lucide-react";
+import { List, Newspaper, Rows3, Wallet } from "lucide-react";
 import { MobileAccountBar, MobileTradingPanel } from "../components/MobileTradingPanel.tsx";
 import type { IndicatorType } from "../lib/indicators.ts";
 import { safeStorage } from "../lib/safe-storage.ts";
@@ -11,6 +11,7 @@ import { BottomPanel } from "./trading/BottomPanel.tsx";
 import { ChartPanel } from "./trading/ChartPanel.tsx";
 import { ChartToolbar } from "./trading/ChartToolbar.tsx";
 import { REPLAY_ENABLED } from "./trading/constants.ts";
+import { NewsPanel } from "./trading/NewsPanel.tsx";
 import { DOMPanel } from "./trading/DOMPanel.tsx";
 import { MarketClosedBanner } from "./trading/MarketClosedBanner.tsx";
 import { OrderPanel } from "./trading/OrderPanel.tsx";
@@ -292,6 +293,7 @@ export function TradingPage() {
             ["watchlist", List, "Watchlist"],
             ["order", Wallet, "Order"],
             ["dom", Rows3, "Depth of market"],
+            ["news", Newspaper, "News"],
           ] as const).map(([key, Icon, label]) => (
             <button key={key} title={label}
               onClick={() => { if (showRightPanel && rightPanel === key) setShowRightPanel(false); else { setRightPanel(key); setShowRightPanel(true); } }}
@@ -319,6 +321,7 @@ export function TradingPage() {
               />
             )}
             {rightPanel === "dom" && <DOMPanel symbol={selectedSymbol} tick={tick} />}
+            {rightPanel === "news" && <NewsPanel symbol={selectedSymbol} />}
             {rightPanel === "watchlist" && (
               <WatchlistPanel
                 symbols={symbols}

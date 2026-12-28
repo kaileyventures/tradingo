@@ -2120,6 +2120,12 @@ export function ChartPanel({
         hasAccount={!!accountId}
       />
 
+      <button type="button" title="Auto fit chart to visible candles"
+        onClick={() => chartRef.current?.priceScale("right").applyOptions({ autoScale: true })}
+        className="absolute bottom-9 right-2 z-20 rounded bg-[#1e222d] px-2 py-1 text-[11px] font-semibold text-primary border border-border hover:bg-secondary">
+        AUTO
+      </button>
+
       {/* Chart container — cursor is managed imperatively by DrawingToolsManager */}
       <div ref={containerRef} className="w-full h-full" onContextMenu={handleChartContextMenu} />
 

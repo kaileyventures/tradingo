@@ -1,5 +1,5 @@
 import { Activity, Flag, Image, Lightbulb, Pencil, Smile, Table, AlignJustify, AlignStartHorizontal, ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpRight, AudioWaveform, Brush, ChartLine, Circle, Clock, Crosshair, Equal, Expand, Eye, EyeOff, Fan, GitFork, Grid3x3, GripVertical, Highlighter, Info, Layers, Layers3, Lock, Magnet, MessageSquare, Minus, Mountain, MousePointer2, MoveHorizontal, MoveRight, MoveUpRight, MoveVertical, Pin, Rainbow, Repeat, Route, Rows3, Ruler, Shell, Slice, Spline, Square, SquareDashed, Star, StickyNote, Tag, Trash2, TrendingUp, Triangle, Type, Unlock, Waves, Waypoints, type LucideIcon } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useDragOffset } from "../../hooks/useDragOffset.ts";
 import { chartBottom, cn } from "../../lib/utils.ts";
 import type { DrawingLine, DrawingTool, MagnetMode } from "./constants.ts";
@@ -219,12 +219,38 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
   const toggleFav = (t: DrawingTool) => {
     saveFavs(favs.includes(t) ? favs.filter((x) => x !== t) : [...favs, t]);
   };
-  const [dragFav, setDragFav] = useState<DrawingTool | null>(null);
-  const moveFav = (over: DrawingTool) => {
-    if (!dragFav || dragFav === over) return;
-    const next = favs.filter((x) => x !== dragFav);
-    next.splice(next.indexOf(over), 0, dragFav);
-    saveFavs(next);
+  const [favDragState, setFavDragState] = useState<{ tool: DrawingTool; from: number; to: number; dx: number; dy: number; size: number } | null>(null);
+  const suppressFavClick = useRef(false);
+  const startFavDrag = (e: ReactPointerEvent, tool: DrawingTool, from: number) => {
+    const el = e.currentTarget as HTMLElement;
+    const size = (favVertical ? el.offsetHeight : el.offsetWidth) + 2;
+    const sx = e.clientX, sy = e.clientY;
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - sx, dy = ev.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < 4) return;
+      moved = true;
+      const delta = favVertical ? dy : dx;
+      const to = Math.max(0, Math.min(favs.length - 1, from + Math.round(delta / size)));
+      setFavDragState({ tool, from, to, dx, dy, size });
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (!moved) return;
+      suppressFavClick.current = true;
+      setTimeout(() => { suppressFavClick.current = false; }, 0);
+      const delta = favVertical ? ev.clientY - sy : ev.clientX - sx;
+      const to = Math.max(0, Math.min(favs.length - 1, from + Math.round(delta / size)));
+      if (to !== from) {
+        const next = favs.filter((x) => x !== tool);
+        next.splice(to, 0, tool);
+        saveFavs(next);
+      }
+      setFavDragState(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
   };
   const ref = useRef<HTMLDivElement>(null);
   const favDrag = useDragOffset();
@@ -258,7 +284,7 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
     <>
       {favMetas.length > 0 && (
         <div style={favDrag.style}
-          className={cn("absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-[8px] border border-white/10 bg-[#1e222d]/95 p-1 shadow-2xl",
+          className={cn("absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-[8px] border border-white/10 bg-[#1e222d] p-1 shadow-2xl",
             favVertical && "flex-col")}>
           <div onPointerDown={favDrag.onPointerDown}
             onDoubleClick={() => { const v = !favVertical; setFavVertical(v); try { localStorage.setItem("tradingo:fav-vertical", v ? "1" : "0"); } catch { /* ignore */ } }}
@@ -266,18 +292,31 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
             className={cn("flex cursor-move items-center justify-center px-1 text-muted-foreground/70 hover:text-foreground", favVertical && "rotate-90 py-1")}>
             <GripVertical className="h-4 w-4" />
           </div>
-          {favMetas.map((t) => (
-            <div key={t.tool} draggable
+          {favMetas.map((t, i) => {
+            const d = favDragState;
+            const isDrag = d?.tool === t.tool;
+            let shift = 0;
+            if (d && !isDrag) {
+              if (d.from < d.to && i > d.from && i <= d.to) shift = -d.size;
+              if (d.from > d.to && i >= d.to && i < d.from) shift = d.size;
+            }
+            return (
+            <div key={t.tool}
               title={`${t.label} - drag to reorder`}
-              onDragStart={(e) => { setDragFav(t.tool); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.tool); }}
-              onDragEnter={(e) => { e.preventDefault(); moveFav(t.tool); }}
-              onDragOver={(e) => e.preventDefault()}
-              onDragEnd={() => setDragFav(null)}
-              className={cn("cursor-grab active:cursor-grabbing", dragFav === t.tool && "opacity-40")}>
+              onPointerDown={(e) => startFavDrag(e, t.tool, i)}
+              style={{
+                transform: isDrag ? `translate(${d.dx}px, ${d.dy}px) scale(1.08)` : favVertical ? `translateY(${shift}px)` : `translateX(${shift}px)`,
+                transition: isDrag ? "none" : "transform 160ms ease",
+                zIndex: isDrag ? 10 : undefined,
+                position: "relative",
+                touchAction: "none",
+              }}
+              className="cursor-grab active:cursor-grabbing">
               <RailButton icon={t.icon} title={`${t.label} - drag to reorder`}
-                active={drawingTool === t.tool} onClick={() => select(t.tool)} />
+                active={drawingTool === t.tool} onClick={() => { if (!suppressFavClick.current) select(t.tool); }} />
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
       <div ref={ref}
