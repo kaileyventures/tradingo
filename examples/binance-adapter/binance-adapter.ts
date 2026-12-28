@@ -31,17 +31,25 @@ const REST_BASE = "https://data-api.binance.vision/api/v3";
 const WS_BASE = "wss://data-stream.binance.vision/stream";
 
 /** Display name → Binance pair. USD here means USDT on Binance. */
-const SYMBOL_MAP: Record<string, { pair: string; label: string; tickSize: number }> = {
+const SYMBOL_MAP: Record<string, { pair: string; label: string; tickSize: number; cat?: string }> = {
   BTCUSD: { pair: "BTCUSDT", label: "Bitcoin", tickSize: 0.01 },
   ETHUSD: { pair: "ETHUSDT", label: "Ethereum", tickSize: 0.01 },
   SOLUSD: { pair: "SOLUSDT", label: "Solana", tickSize: 0.01 },
   BNBUSD: { pair: "BNBUSDT", label: "BNB", tickSize: 0.01 },
   XRPUSD: { pair: "XRPUSDT", label: "XRP", tickSize: 0.0001 },
   ADAUSD: { pair: "ADAUSDT", label: "Cardano", tickSize: 0.0001 },
-  EURUSD: { pair: "frxEURUSD", label: "Euro / U.S. Dollar", tickSize: 0.00001 },
-  GBPUSD: { pair: "frxGBPUSD", label: "Pound / U.S. Dollar", tickSize: 0.00001 },
-  USDJPY: { pair: "frxUSDJPY", label: "U.S. Dollar / Yen", tickSize: 0.001 },
-  XAUUSD: { pair: "frxXAUUSD", label: "Gold", tickSize: 0.01 },
+  EURUSD: { pair: "oanda:EURUSD", label: "Euro / U.S. Dollar", tickSize: 0.00001, cat: "FOREX" },
+  GBPUSD: { pair: "oanda:GBPUSD", label: "Pound / U.S. Dollar", tickSize: 0.00001, cat: "FOREX" },
+  USDJPY: { pair: "oanda:USDJPY", label: "U.S. Dollar / Yen", tickSize: 0.001, cat: "FOREX" },
+  AUDUSD: { pair: "oanda:AUDUSD", label: "Australian Dollar / U.S. Dollar", tickSize: 0.00001, cat: "FOREX" },
+  USDCAD: { pair: "oanda:USDCAD", label: "U.S. Dollar / Canadian Dollar", tickSize: 0.00001, cat: "FOREX" },
+  XAUUSD: { pair: "oanda:XAUUSD", label: "Gold", tickSize: 0.01, cat: "FOREX" },
+  XAGUSD: { pair: "oanda:XAGUSD", label: "Silver", tickSize: 0.001, cat: "FOREX" },
+  US30: { pair: "oanda:US30", label: "Dow Jones 30", tickSize: 0.1, cat: "INDICES" },
+  NAS100: { pair: "oanda:NAS100", label: "Nasdaq 100", tickSize: 0.1, cat: "INDICES" },
+  SPX500: { pair: "oanda:SPX500", label: "S&P 500", tickSize: 0.1, cat: "INDICES" },
+  GER40: { pair: "oanda:GER40", label: "Germany 40", tickSize: 0.1, cat: "INDICES" },
+  UK100: { pair: "oanda:UK100", label: "UK 100", tickSize: 0.1, cat: "INDICES" },
 };
 
 const PAIR_TO_SYMBOL = new Map(
@@ -104,18 +112,18 @@ export function buildKlineUrl(request: CandleRequest): string | null {
 export function buildStreamUrl(symbols: readonly string[]): string {
   const streams = symbols
     .map((s) => toBinancePair(s))
-    .filter((pair): pair is string => pair !== null)
+    .filter((pair): pair is string => pair !== null && !pair.includes(":"))
     .map((pair) => `${pair.toLowerCase()}@bookTicker`)
     .join("/");
   return `${WS_BASE}?streams=${streams}`;
 }
 
-function symbolSpec(name: string, tickSize: number, label: string): Symbol {
+function symbolSpec(name: string, tickSize: number, label: string, cat = "CRYPTO"): Symbol {
   return {
     id: name,
     name,
     displayName: label,
-    category: "CRYPTO",
+    category: cat,
     contractSize: 1,
     tickSize,
     tickValue: tickSize,
@@ -152,7 +160,14 @@ const candle = (t: number, o: unknown, h: unknown, l: unknown, c: unknown, v: un
 export async function exchangeCandles(req: CandleRequest): Promise<Candle[]> {
   const base = req.symbol.replace(/USD$/, "");
   const pair = SYMBOL_MAP[req.symbol]?.pair;
-  if (pair?.startsWith("frx")) return derivCandles(pair, req);
+  if (pair?.startsWith("oanda:")) {
+    try {
+      const j = await fetchJson(`/api/candles?symbol=${req.symbol}&tf=${req.timeframe}&count=${Math.min(1000, req.limit ?? 1000)}`);
+      const rows = (j.candles ?? []).map((k: {t:number;o:number;h:number;l:number;c:number;v:number}) => candle(k.t, k.o, k.h, k.l, k.c, k.v));
+      if (rows.length) return rows;
+    } catch { /* Deriv/demo fallback */ }
+    return derivCandles("frx" + req.symbol, req);
+  }
   const tf = req.timeframe, lim = Math.min(1000, req.limit ?? 1000);
   const tries: (() => Promise<Candle[]>)[] = [
     async () => (await fetchJson(`https://data-api.binance.vision/api/v3/klines?symbol=${base}USDT&interval=${tf}&limit=${lim}`)).map((k: BinanceKline) => klineToCandle(k)),
@@ -270,7 +285,7 @@ export function createBinanceMarketData(options: BinanceOptions = {}): MarketDat
       Promise.resolve(
         names.map((name) => {
           const spec = SYMBOL_MAP[name]!;
-          return symbolSpec(name, spec.tickSize, spec.label);
+          return symbolSpec(name, spec.tickSize, spec.label, spec.cat);
         }),
       ),
 
