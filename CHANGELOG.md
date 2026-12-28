@@ -3,6 +3,7 @@
 ## 2026-12-28
 
 ### Fixed
+- Official logo transparent background in chart, favicon, README and PWA icons, thin dark edge so white mark stays visible on light and dark.
 - Favourite bar clamped above price/time borderline, never hides under collapsed bottom bar, drag and resize both clamp inside chart.
 - Cursor and crosshair no longer both stay highlighted, only the active one; Gann box crash fixed, missing useRef import in drawing overlay.
 - All flyout menus stay above the chart bottom borderline and never cross into the bottom panel: chart area clips overflow, drawing bar, tool rail, emoji, context and top bar menus clamp or flip upward at that line.
