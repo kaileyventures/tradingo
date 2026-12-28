@@ -217,6 +217,106 @@ export default function ChartCanvas(p:Props){
       ctx.fillStyle=up?c.up:c.down;ctx.font='bold 11px system-ui';ctx.textAlign='center';
       ctx.fillText((pct>=0?'+':'')+pct.toFixed(2)+'%  '+fmtPrice(d.b.price-d.a.price)+
        (barsN?'  '+barsN+' bars':''),(a.x+b.x)/2,Math.min(a.y,b.y)-6);break}
+     case 'hray':seg(a,{x:plotW,y:a.y});ctx.fillStyle=GOLD;ctx.textAlign='left';
+      ctx.font='11px system-ui';ctx.fillText(fmtPrice(d.a.price),a.x+4,a.y-4);break;
+     case 'crossline':ctx.setLineDash([6,4]);seg({x:0,y:a.y},{x:plotW,y:a.y});
+      seg({x:a.x,y:0},{x:a.x,y:plotH});ctx.setLineDash([]);break;
+     case 'infoline':case 'trendangle':{seg(a,b);
+      const pct=d.a.price?(d.b.price-d.a.price)/d.a.price*100:0;
+      const ang=Math.atan2(a.y-b.y,b.x-a.x)*180/Math.PI;
+      ctx.fillStyle=GOLD;ctx.font='11px system-ui';ctx.textAlign='left';
+      ctx.fillText(fmtPrice(d.b.price-d.a.price)+' ('+pct.toFixed(2)+'%) '+ang.toFixed(1)+'°',
+       (a.x+b.x)/2+6,(a.y+b.y)/2-6);break}
+     case 'regression':case 'flattop':case 'disjoint':case 'fibchannel':{
+      const off=cc?{x:cc.x-a.x,y:cc.y-a.y}:{x:0,y:40};
+      const a2={x:a.x+off.x,y:a.y+off.y},b2={x:b.x+off.x,y:b.y+off.y};
+      ctx.fillStyle='rgba(41,98,255,0.08)';ctx.beginPath();
+      ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(b2.x,b2.y);ctx.lineTo(a2.x,a2.y);
+      ctx.closePath();ctx.fill();seg(a,b);seg(a2,b2);
+      if(d.tool==='regression')seg({x:(a.x+a2.x)/2,y:(a.y+a2.y)/2},{x:(b.x+b2.x)/2,y:(b.y+b2.y)/2});
+      if(d.tool==='fibchannel')for(const f of[0.382,0.5,0.618])
+       seg({x:a.x+off.x*f,y:a.y+off.y*f},{x:b.x+off.x*f,y:b.y+off.y*f});
+      break}
+     case 'fibtime':case 'cyclic':{const w=Math.abs(b.x-a.x)||40;
+      ctx.strokeStyle='rgba(152,163,179,0.6)';
+      for(let i=0;i<12;i++){const xx=a.x+w*[0,1,2,3,5,8,13,21,34][Math.min(i,8)]*(d.tool==='fibtime'?1:i/8+ (i?1:0));
+       if(xx>plotW)break;seg({x:xx,y:0},{x:xx,y:plotH})}break}
+     case 'fibfan':case 'gannfan':{const lv=d.tool==='fibfan'?[0.382,0.5,0.618,0.786]:[0.125,0.25,0.5,1,2,4,8];
+      for(const f of lv)seg(a,{x:b.x,y:a.y+(b.y-a.y)*f});seg(a,b);break}
+     case 'fibarc':case 'fibcircle':case 'timecycles':{
+      const r=Math.hypot(b.x-a.x,b.y-a.y);
+      for(const f of[0.382,0.5,0.618,1]){ctx.beginPath();
+       ctx.arc(a.x,a.y,r*f,0,7);ctx.stroke()}break}
+     case 'fibspiral':{ctx.beginPath();let r=2;
+      for(let t=0;t<Math.PI*6;t+=0.15){const rr=r*Math.pow(1.618,t/(Math.PI/2));
+       const xx=a.x+rr*Math.cos(t),yy=a.y+rr*Math.sin(t);
+       t===0?ctx.moveTo(xx,yy):ctx.lineTo(xx,yy)}ctx.stroke();break}
+     case 'fibwedge':{if(!cc)break;for(const f of[0,0.382,0.5,0.618,1]){
+       const px2=b.x+(cc.x-b.x)*f,py2=b.y+(cc.y-b.y)*f;seg(a,{x:px2,y:py2})}break}
+     case 'gannbox':case 'gannsquare':{ctx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);
+      for(let i=1;i<8;i++){seg({x:a.x+(b.x-a.x)*i/8,y:a.y},{x:a.x+(b.x-a.x)*i/8,y:b.y});
+       seg({x:a.x,y:a.y+(b.y-a.y)*i/8},{x:b.x,y:a.y+(b.y-a.y)*i/8})}
+      seg(a,b);seg({x:a.x,y:b.y},{x:b.x,y:a.y});break}
+     case 'xabcd':case 'cypher':case 'headshoulders':case 'threedrives':case 'elliott':{
+      const pts=[a,b,cc,d.d?px(d.d):null,d.e?px(d.e):null].filter(Boolean)as{x:number;y:number}[];
+      ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.stroke();
+      ctx.fillStyle=GOLD;ctx.font='bold 11px system-ui';ctx.textAlign='center';
+      const names=d.tool==='elliott'?['0','1','2','3','4']:['X','A','B','C','D'];
+      pts.forEach((q,i)=>ctx.fillText(names[i]||'',q.x,q.y-8));break}
+     case 'abcd':case 'trianglepattern':{const pts=[a,b,cc].filter(Boolean)as{x:number;y:number}[];
+      ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));
+      if(d.tool==='trianglepattern')ctx.closePath();ctx.stroke();break}
+     case 'sine':{ctx.beginPath();const amp=Math.abs(b.y-a.y)||30,w=Math.abs(b.x-a.x)||120;
+      for(let xx=0;xx<=w*3;xx+=4){const yy=a.y+Math.sin(xx/w*Math.PI*2)*amp;
+       xx===0?ctx.moveTo(a.x+xx,yy):ctx.lineTo(a.x+xx,yy)}ctx.stroke();break}
+     case 'rotrect':case 'path':case 'polyline':{seg(a,b);if(cc)seg(b,cc);
+      if(d.tool==='rotrect'&&cc){const off={x:cc.x-b.x,y:cc.y-b.y};
+       seg(cc,{x:a.x+off.x,y:a.y+off.y});seg({x:a.x+off.x,y:a.y+off.y},a)}break}
+     case 'circle':{const r=Math.hypot(b.x-a.x,b.y-a.y);ctx.beginPath();
+      ctx.arc(a.x,a.y,r,0,7);ctx.fillStyle='rgba(38,198,218,0.10)';ctx.fill();ctx.stroke();break}
+     case 'arc':case 'curve':case 'doublecurve':{ctx.beginPath();ctx.moveTo(a.x,a.y);
+      if(cc)ctx.quadraticCurveTo(cc.x,cc.y,b.x,b.y);else ctx.lineTo(b.x,b.y);ctx.stroke();
+      if(d.tool==='doublecurve'&&cc){ctx.beginPath();ctx.moveTo(b.x,b.y);
+       ctx.quadraticCurveTo(cc.x,cc.y+40,b.x+Math.abs(b.x-a.x),b.y);ctx.stroke()}break}
+     case 'arrowmarker':case 'arrowup':case 'arrowdown':{
+      const up=d.tool!=='arrowdown';ctx.fillStyle=up?'#089981':'#f23645';
+      ctx.beginPath();ctx.moveTo(a.x,a.y+(up?-12:12));
+      ctx.lineTo(a.x-8,a.y+(up?6:-6));ctx.lineTo(a.x+8,a.y+(up?6:-6));
+      ctx.closePath();ctx.fill();break}
+     case 'note':case 'pricenote':case 'pin':case 'comment':case 'signpost':case 'flag':{
+      ctx.fillStyle=GOLD;ctx.beginPath();ctx.arc(a.x,a.y,4,0,7);ctx.fill();
+      seg(a,{x:a.x,y:a.y-26});ctx.fillRect(a.x,a.y-42,Math.max(34,(d.text||'Note').length*7),16);
+      ctx.fillStyle='#111521';ctx.font='bold 11px system-ui';ctx.textAlign='left';
+      ctx.fillText(d.text||'Note',a.x+5,a.y-30);break}
+     case 'callout':{if(cc){seg(a,cc);ctx.fillStyle=GOLD;
+       ctx.fillRect(cc.x,cc.y-18,Math.max(40,(d.text||'Text').length*7),18);
+       ctx.fillStyle='#111521';ctx.font='bold 11px system-ui';ctx.textAlign='left';
+       ctx.fillText(d.text||'Text',cc.x+5,cc.y-5)}break}
+     case 'highlighter':{const pts=(d.pts||[d.a,d.b]).map(px);
+      ctx.strokeStyle='rgba(255,235,59,0.45)';ctx.lineWidth=14;ctx.lineJoin='round';
+      ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.stroke();break}
+     case 'longpos':case 'shortpos':{const tp=cc?cc.y:b.y;
+      const entry=a.y,stop=b.y;
+      ctx.fillStyle='rgba(8,153,129,0.18)';
+      ctx.fillRect(a.x,Math.min(entry,tp),Math.abs(b.x-a.x)||160,Math.abs(tp-entry));
+      ctx.fillStyle='rgba(242,54,69,0.18)';
+      ctx.fillRect(a.x,Math.min(entry,stop),Math.abs(b.x-a.x)||160,Math.abs(stop-entry));
+      seg(a,{x:a.x+(Math.abs(b.x-a.x)||160),y:entry});
+      ctx.fillStyle=GOLD;ctx.font='bold 11px system-ui';ctx.textAlign='left';
+      const risk=Math.abs(d.a.price-d.b.price);
+      const reward=Math.abs((d.c?d.c.price:d.b.price)-d.a.price);
+      ctx.fillText((d.tool==='longpos'?'Long ':'Short ')+fmtPrice(d.a.price)+
+       '  R:R '+(risk?(reward/risk).toFixed(2):'-'),a.x+6,entry-6);break}
+     case 'pricerange':case 'daterange':case 'datepricerange':{
+      ctx.fillStyle='rgba(41,98,255,0.12)';
+      ctx.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);ctx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);
+      ctx.fillStyle=GOLD;ctx.font='bold 11px system-ui';ctx.textAlign='left';
+      const diff=d.b.price-d.a.price;
+      const pct=d.a.price?diff/d.a.price*100:0;
+      const bars=Math.round(Math.abs(d.b.time-d.a.time)/Math.max((resSeconds(p.res)||60)*1000,1));
+      const label=d.tool==='pricerange'?fmtPrice(diff)+' ('+pct.toFixed(2)+'%)':
+       d.tool==='daterange'?bars+' bars':fmtPrice(diff)+' ('+pct.toFixed(2)+'%)  '+bars+' bars';
+      ctx.fillText(label,Math.min(a.x,b.x)+6,Math.min(a.y,b.y)-6);break}
      case 'brush':{const pts=(d.pts||[d.a,d.b]).map(px);ctx.strokeStyle=c.up;ctx.lineWidth=2;
       ctx.lineJoin='round';ctx.beginPath();
       pts.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.stroke();break}
@@ -247,7 +347,7 @@ export default function ChartCanvas(p:Props){
    if(!p.locked&&draft.length&&hover&&p.tool!=='cursor'&&p.tool!=='crosshair'&&p.tool!=='eraser'){
     const pts=[...draft,{time:hover.bar.time,price:priceAt(hover.y)}];
     drawOne({id:'draft',tool:p.tool as Drawing['tool'],a:pts[0],
-     b:pts[1]||pts[0],c:pts[2]})}
+     b:pts[1]||pts[0],c:pts[2],d:pts[3],e:pts[4]})}
    if(brush.length>1)drawOne({id:'brushdraft',tool:'brush',a:brush[0],
     b:brush[brush.length-1],pts:brush});
    // Tradingo logo watermark inside canvas, bottom-left
@@ -321,14 +421,14 @@ export default function ChartCanvas(p:Props){
    const g=geo();const rect=wrap.current!.getBoundingClientRect();
    const mode=g&&e.clientX-rect.left>g.plotW?'axis':g&&e.clientY-rect.top>g.plotH?'time':'pan';
    drag.current={x:e.clientX,y:e.clientY,mode,view,dist:0,priceDist:0};
-   if(p.tool==='brush'&&!p.locked){const at=pointAt(e);if(at)setBrush([at.pt])}
+   if((p.tool==='brush'||p.tool==='highlighter')&&!p.locked){const at=pointAt(e);if(at)setBrush([at.pt])}
    if(pointers.current.size===2){const pts=[...pointers.current.values()];
     drag.current.dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
     drag.current.priceDist=Math.abs(pts[0].y-pts[1].y);drag.current.mode='pinch'}}}
   onPointerMove={e=>{const at=pointAt(e);
    if(at){setHover({x:at.x,y:at.y,bar:at.bar});p.onHover(at.bar)}
    if(pointers.current.has(e.pointerId))pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});
-   if(p.tool==='brush'&&brush.length&&at){
+   if((p.tool==='brush'||p.tool==='highlighter')&&brush.length&&at){
     setBrush(prev=>{const last=prev[prev.length-1];
      return Math.abs(at.pt.time-last.time)>0||Math.abs(at.pt.price-last.price)>0?[...prev.slice(-400),at.pt]:prev})}
    const d=drag.current;if(!d)return;
@@ -357,8 +457,8 @@ export default function ChartCanvas(p:Props){
       setSel(bestD<900?best:'')}}
     return}
    if(p.locked)return;
-   if(p.tool==='brush'){
-    if(brush.length>1)p.onDraw({id:Date.now()+'',tool:'brush',a:brush[0],
+   if(p.tool==='brush'||p.tool==='highlighter'){
+    if(brush.length>1)p.onDraw({id:Date.now()+'',tool:p.tool,a:brush[0],
      b:brush[brush.length-1],pts:brush});
     setBrush([]);p.onToolDone();return}
    if(moved>=6)return;
@@ -376,9 +476,9 @@ export default function ChartCanvas(p:Props){
    const need=TOOL_POINTS[p.tool]||2;
    const pts=[...draft,at.pt];
    if(pts.length<need){setDraft(pts);return}
-   const text=p.tool==='text'?(prompt('Enter text')||'Text'):undefined;
+   const text=['text','note','pricenote','callout','comment','signpost'].includes(p.tool)?(prompt('Enter text')||'Text'):undefined;
    p.onDraw({id:Date.now()+'',tool:p.tool as Drawing['tool'],a:pts[0],
-    b:pts[1]||pts[0],c:pts[2],text});
+    b:pts[1]||pts[0],c:pts[2],d:pts[3],e:pts[4],text});
    setDraft([]);p.onToolDone()}}
   onPointerLeave={()=>{setHover(null);p.onHover(null)}}
   onDoubleClick={e=>{const g=geo();if(g&&e.clientX-wrap.current!.getBoundingClientRect().left>g.plotW)

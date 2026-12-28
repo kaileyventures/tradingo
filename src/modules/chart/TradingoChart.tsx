@@ -31,6 +31,10 @@ export default function TradingoChart({theme,onTheme}:{theme:ChartTheme;onTheme:
  const[span,setSpan]=useState<number|null>(null);const[autoKey,setAutoKey]=useState(0);
  const[settings,setSettings]=useState(false);
  const seq=useRef(0);
+ useEffect(()=>{const h=(e:KeyboardEvent)=>{if(!e.altKey)return;
+   const map:Record<string,Tool>={t:'trend',h:'hline',j:'hray',v:'vline',c:'crossline'};
+   const t=map[e.key.toLowerCase()];if(t){e.preventDefault();setTool(t)}};
+  window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h)},[]);
  useEffect(()=>{setDrawings(load('tradingo:drawings:'+symbol,[]));setUndoStack([]);setRedoStack([])},[symbol]);
  const saveDrawings=useCallback((next:Drawing[])=>{setDrawings(next);
   try{localStorage.setItem('tradingo:drawings:'+symbol,JSON.stringify(next))}catch{/* ignore */}},[symbol]);
