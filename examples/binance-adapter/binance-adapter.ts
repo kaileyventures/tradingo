@@ -27,8 +27,8 @@ import type { Candle, Symbol } from "../../src/services/schemas.ts";
  *     `/api/v3/exchangeInfo` and derive tick sizes from the filters.
  */
 
-const REST_BASE = "https://api.binance.com/api/v3";
-const WS_BASE = "wss://stream.binance.com:9443/stream";
+const REST_BASE = "https://data-api.binance.vision/api/v3";
+const WS_BASE = "wss://data-stream.binance.vision/stream";
 
 /** Display name → Binance pair. USD here means USDT on Binance. */
 const SYMBOL_MAP: Record<string, { pair: string; label: string; tickSize: number }> = {
@@ -38,6 +38,10 @@ const SYMBOL_MAP: Record<string, { pair: string; label: string; tickSize: number
   BNBUSD: { pair: "BNBUSDT", label: "BNB", tickSize: 0.01 },
   XRPUSD: { pair: "XRPUSDT", label: "XRP", tickSize: 0.0001 },
   ADAUSD: { pair: "ADAUSDT", label: "Cardano", tickSize: 0.0001 },
+  EURUSD: { pair: "frxEURUSD", label: "Euro / U.S. Dollar", tickSize: 0.00001 },
+  GBPUSD: { pair: "frxGBPUSD", label: "Pound / U.S. Dollar", tickSize: 0.00001 },
+  USDJPY: { pair: "frxUSDJPY", label: "U.S. Dollar / Yen", tickSize: 0.001 },
+  XAUUSD: { pair: "frxXAUUSD", label: "Gold", tickSize: 0.01 },
 };
 
 const PAIR_TO_SYMBOL = new Map(
@@ -133,6 +137,45 @@ export interface BinanceOptions {
   fetchImpl?: typeof fetch;
   /** Injected in tests; defaults to the global WebSocket. */
   webSocketImpl?: typeof WebSocket;
+}
+
+
+const TF_SEC: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400, "1w": 604800 };
+async function fetchJson(url: string) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+}
+const candle = (t: number, o: unknown, h: unknown, l: unknown, c: unknown, v: unknown): Candle =>
+  ({ time: Math.floor(t > 1e12 ? t / 1000 : t), open: +String(o), high: +String(h), low: +String(l), close: +String(c), volume: +String(v ?? 0) });
+/** Best free exchanges in order, first with data wins. */
+export async function exchangeCandles(req: CandleRequest): Promise<Candle[]> {
+  const base = req.symbol.replace(/USD$/, "");
+  const pair = SYMBOL_MAP[req.symbol]?.pair;
+  if (pair?.startsWith("frx")) return derivCandles(pair, req);
+  const tf = req.timeframe, lim = Math.min(1000, req.limit ?? 1000);
+  const tries: (() => Promise<Candle[]>)[] = [
+    async () => (await fetchJson(`https://data-api.binance.vision/api/v3/klines?symbol=${base}USDT&interval=${tf}&limit=${lim}`)).map((k: BinanceKline) => klineToCandle(k)),
+    async () => (await fetchJson(`https://www.okx.com/api/v5/market/candles?instId=${base}-USDT&bar=${tf.replace("m", "m").replace("h", "H").replace("d", "D").replace("w", "W")}&limit=${Math.min(300, lim)}`)).data.map((k: string[]) => candle(+k[0], k[1], k[2], k[3], k[4], k[5])).reverse(),
+    async () => (await fetchJson(`https://api.exchange.coinbase.com/products/${base}-USD/candles?granularity=${TF_SEC[tf] ?? 3600}`)).map((k: number[]) => candle(k[0], k[3], k[2], k[1], k[4], k[5])).reverse(),
+    async () => { const j = await fetchJson(`https://api.kraken.com/0/public/OHLC?pair=${base === "BTC" ? "XBT" : base}USD&interval=${(TF_SEC[tf] ?? 3600) / 60}`);
+      const rows = Object.values(j.result).find(Array.isArray) as unknown[][]; return rows.map((k) => candle(+String(k[0]), k[1], k[2], k[3], k[4], k[6])); },
+    async () => (await fetchJson(`https://api.kucoin.com/api/v1/market/candles?type=${tf.replace("m", "min").replace("h", "hour").replace("d", "day").replace("w", "week")}&symbol=${base}-USDT`)).data.map((k: string[]) => candle(+k[0], k[1], k[3], k[4], k[2], k[5])).reverse(),
+    async () => (await fetchJson(`https://api.bybit.com/v5/market/kline?category=spot&symbol=${base}USDT&interval=${tf === "1d" ? "D" : tf === "1w" ? "W" : (TF_SEC[tf] ?? 3600) / 60}&limit=${lim}`)).result.list.map((k: string[]) => candle(+k[0], k[1], k[2], k[3], k[4], k[5])).reverse(),
+  ];
+  for (const t of tries) { try { const rows = (await t()).filter((c) => Number.isFinite(c.close)); if (rows.length) return rows; } catch { /* next */ } }
+  return [];
+}
+function derivCandles(symbol: string, req: CandleRequest): Promise<Candle[]> {
+  return new Promise((resolve) => {
+    const ws = new WebSocket("wss://ws.derivws.com/websockets/v3?app_id=1089");
+    const done = (rows: Candle[]) => { try { ws.close(); } catch { /* */ } resolve(rows); };
+    const timer = setTimeout(() => done([]), 8000);
+    ws.onopen = () => ws.send(JSON.stringify({ ticks_history: symbol, style: "candles", granularity: TF_SEC[req.timeframe] ?? 3600, count: Math.min(1000, req.limit ?? 1000), end: "latest" }));
+    ws.onmessage = (m) => { clearTimeout(timer); try { const j = JSON.parse(String(m.data));
+      done((j.candles ?? []).map((k: { epoch: number; open: number; high: number; low: number; close: number }) => candle(k.epoch, k.open, k.high, k.low, k.close, 0))); } catch { done([]); } };
+    ws.onerror = () => { clearTimeout(timer); done([]); };
+  });
 }
 
 export function createBinanceMarketData(options: BinanceOptions = {}): MarketDataSource {
@@ -231,22 +274,12 @@ export function createBinanceMarketData(options: BinanceOptions = {}): MarketDat
         }),
       ),
 
-    getCandles: async (request: CandleRequest): Promise<Candle[]> => {
-      const url = buildKlineUrl(request);
-      if (!url) return [];
-      const response = await doFetch(url);
-      if (!response.ok) {
-        throw new Error(`Binance klines failed: ${response.status} ${response.statusText}`);
-      }
-      const rows = (await response.json()) as BinanceKline[];
-      if (!Array.isArray(rows)) return [];
-      return rows.map(klineToCandle).filter((c) => Number.isFinite(c.close));
-    },
+    getCandles: async (request: CandleRequest): Promise<Candle[]> => exchangeCandles(request),
 
     getQuote: async (symbol: string): Promise<Quote | null> => {
       const pair = toBinancePair(symbol);
       if (!pair) return null;
-      const response = await doFetch(`${REST_BASE}/ticker/bookTicker?symbol=${pair}`);
+      const response = await doFetch(`${REST_BASE}/ticker/bookTicker?symbol=${pair}`, { signal: AbortSignal.timeout(8000) });
       if (!response.ok) return null;
       const data = (await response.json()) as { bidPrice?: string; askPrice?: string };
       if (data.bidPrice == null || data.askPrice == null) return null;
@@ -312,9 +345,30 @@ export async function createBinancePaperAdapter(
     engine.mark(event.symbol, (event.bid + event.ask) / 2);
   });
 
+  const demo = paper.marketData;
+  const withFallback: MarketDataSource = {
+    ...marketData,
+    getCandles: async (request) => {
+      try {
+        const rows = await marketData.getCandles(request);
+        if (rows.length) return rows;
+        throw new Error("empty");
+      } catch {
+        return demo.getCandles(request);
+      }
+    },
+    getQuote: async (symbol) => {
+      try {
+        return (await marketData.getQuote(symbol)) ?? demo.getQuote(symbol);
+      } catch {
+        return demo.getQuote(symbol);
+      }
+    },
+  };
+
   return {
     name: "binance-paper",
-    marketData,
+    marketData: withFallback,
     trading: paper.trading,
     storage: paper.storage,
   };
