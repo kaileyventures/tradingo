@@ -8,7 +8,7 @@ import{hexA,inSession,type IctSettings,type KillzoneSettings}from '../indicators
 import{resSeconds}from '../feed/fold';
 interface Props{bars:Bar[];theme:ChartTheme;kind:'candles'|'line';res:string;tool:Tool;magnet:boolean;
  locked:boolean;hidden:boolean;
- drawings:Drawing[];onDraw:(d:Drawing)=>void;onErase:(id:string)=>void;
+ drawings:Drawing[];onDraw:(d:Drawing)=>void;onErase:(id:string)=>void;onToolDone:()=>void;
  ind:Indicators;kz:KillzoneSettings;ict:IctSettings;log:boolean;span:number|null;autoKey:number;
  onHover:(b:Bar|null)=>void;status:string}
 // Tradingo mark drawn inside canvas (user SVG, viewBox -8 0 264 256)
@@ -30,7 +30,7 @@ export default function ChartCanvas(p:Props){
  const ref=useRef<HTMLCanvasElement>(null);const wrap=useRef<HTMLDivElement>(null);
  const[view,setView]=useState({count:90,offset:0,scale:1,shift:0});
  const[hover,setHover]=useState<{x:number;y:number;bar:Bar}|null>(null);
- const[draft,setDraft]=useState<Pt[]>([]);const[brush,setBrush]=useState<Pt[]>([]);const[now,setNow]=useState(Date.now());
+ const[sel,setSel]=useState('');const[draft,setDraft]=useState<Pt[]>([]);const[brush,setBrush]=useState<Pt[]>([]);const[now,setNow]=useState(Date.now());
  const drag=useRef<{x:number;y:number;mode:string;view:typeof view;dist:number;priceDist:number}|null>(null);
  const pointers=useRef(new Map<number,{x:number;y:number}>());
  useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),250);return()=>clearInterval(id)},[]);
@@ -38,6 +38,10 @@ export default function ChartCanvas(p:Props){
  useEffect(()=>{setView(v=>({...v,scale:1,shift:0}))},[p.autoKey]);
  useEffect(()=>{setView(v=>({...v,offset:0}))},[p.res]);
  useEffect(()=>{setDraft([]);setBrush([])},[p.tool]);
+ useEffect(()=>{const h=(e:KeyboardEvent)=>{
+   if((e.key==='Delete'||e.key==='Backspace')&&sel){p.onErase(sel);setSel('')}
+   if(e.key==='Escape'){setSel('');setDraft([]);p.onToolDone()}};
+  window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h)},[sel,p]);
  useEffect(()=>{const cv=ref.current,box=wrap.current;if(!cv||!box)return;
   const draw=()=>{const W=box.clientWidth,H=box.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
    cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
@@ -171,7 +175,7 @@ export default function ChartCanvas(p:Props){
    const handle=(q:{x:number;y:number})=>{ctx.fillStyle=c.bg;ctx.strokeStyle=GOLD;
     ctx.beginPath();ctx.arc(q.x,q.y,3.5,0,7);ctx.fill();ctx.stroke()};
    const drawOne=(d:Drawing)=>{const a=px(d.a),b=px(d.b),cc=d.c?px(d.c):null;
-    ctx.lineWidth=1.4;ctx.strokeStyle=GOLD;ctx.setLineDash([]);
+    ctx.lineWidth=d.id===sel?2.6:1.4;ctx.strokeStyle=GOLD;ctx.setLineDash([]);
     switch(d.tool){
      case 'trend':seg(a,b);break;
      case 'ray':extend(a,b,false);break;
@@ -343,11 +347,20 @@ export default function ChartCanvas(p:Props){
   onPointerUp={e=>{pointers.current.delete(e.pointerId);
    const moved=drag.current?Math.hypot(e.clientX-drag.current.x,e.clientY-drag.current.y):99;
    drag.current=null;
-   if(p.locked||p.tool==='cursor'||p.tool==='crosshair')return;
+   if(p.tool==='cursor'||p.tool==='crosshair'){
+    if(moved<6){const at=pointAt(e);const g=geo();
+     if(at&&g){let best='';let bestD=1e18;
+      for(const d of p.drawings){for(const q of[d.a,d.b,d.c,...(d.pts||[])]){if(!q)continue;
+       const dx=(q.time-at.pt.time)/Math.max((resSeconds(p.res)||60)*1000,1);
+       const dy=(q.price-at.pt.price)/Math.max(g.hi-g.lo,1e-9)*20;
+       const dist=dx*dx+dy*dy;if(dist<bestD){bestD=dist;best=d.id}}}
+      setSel(bestD<900?best:'')}}
+    return}
+   if(p.locked)return;
    if(p.tool==='brush'){
     if(brush.length>1)p.onDraw({id:Date.now()+'',tool:'brush',a:brush[0],
      b:brush[brush.length-1],pts:brush});
-    setBrush([]);return}
+    setBrush([]);p.onToolDone();return}
    if(moved>=6)return;
    const at=pointAt(e);if(!at)return;
    if(p.tool==='eraser'){
@@ -366,7 +379,7 @@ export default function ChartCanvas(p:Props){
    const text=p.tool==='text'?(prompt('Enter text')||'Text'):undefined;
    p.onDraw({id:Date.now()+'',tool:p.tool as Drawing['tool'],a:pts[0],
     b:pts[1]||pts[0],c:pts[2],text});
-   setDraft([])}}
+   setDraft([]);p.onToolDone()}}
   onPointerLeave={()=>{setHover(null);p.onHover(null)}}
   onDoubleClick={e=>{const g=geo();if(g&&e.clientX-wrap.current!.getBoundingClientRect().left>g.plotW)
    setView(v=>({...v,scale:1,shift:0}))}}

@@ -79,7 +79,7 @@ export default function TradingoChart({theme,onTheme}:{theme:ChartTheme;onTheme:
     <ChartCanvas bars={bars} theme={theme} kind={kind} res={res} tool={tool} magnet={magnet}
      locked={locked} hidden={hidden}
      drawings={drawings} onDraw={d=>commitDrawings([...drawings,d])}
-     onErase={id=>commitDrawings(drawings.filter(d=>d.id!==id))} ind={ind} log={log}
+     onErase={id=>commitDrawings(drawings.filter(d=>d.id!==id))} onToolDone={()=>setTool('cursor')} ind={ind} log={log}
      span={span} autoKey={autoKey} onHover={setHover} status={status} kz={kz} ict={ict}/>
     {settings&&<div className="settingspop"><h3>Chart settings</h3>
      <label><input type="checkbox" checked={magnet} onChange={e=>setMagnet(e.target.checked)}/> Magnet</label>
