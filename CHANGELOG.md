@@ -16,6 +16,7 @@
 - Real data only: demo seeded bars no longer mix with live quotes (fake BTC drop line), crypto history retries real exchanges, forex/indices OANDA only, quote polling sequential so ADAUSD price shows.
 
 ### Added
+- Chart now matches the bot chart A-Z: background #111521, cyan #26c6da up and pink #e91e63 down candles, volume, bid/ask and last-price labels, grid #262e42, scale text #96afa0, RSI/MACD/Stochastic bot colours, session breaks blue, logo watermark bottom-left at 40% opacity. Name stays Tradingo only.
 - Colour picker full TradingView style app-wide: swatch palette grid, custom gradient and hue, opacity slider with percent input stored as #RRGGBBAA, hex code main input, recent colours row; drawing and news renderers honour the alpha.
 - Hex colour picker app-wide: gradient and hue slider with big hex code input as the main field, no RGB boxes; replaces every native colour input in chart settings, drawing settings, Fib levels and news overlay.
 - Chart Settings TradingView style: Symbol, Status line, Scales and lines, Canvas, Trading, Alerts, Events tabs; candle body/borders/wick colours, precision, timezone, status line and indicator legend options, canvas background/grid/watermark/margins, Template/Cancel/Ok with cancel restoring previous settings.
@@ -68,3 +69,5 @@
 - README screenshot waiting on a real phone screenshot.
 
 - Official logo in chart, top bar and favicon
+
+- Fresh Tradingo design: own charcoal and violet look across top bar, tools rail, flyouts, favourite bar, drawing bar, settings, colour picker, sidebar and bottom bar. No copied layout or colours.

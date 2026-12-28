@@ -136,8 +136,8 @@ function GenericWatchlistPanel({
           return (
             <div key={s.id || s.name}
               className={cn("group mx-1.5 mb-0.5 flex items-center gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-secondary",
-                selected && "bg-secondary shadow-[inset_0_0_0_1px_#2962ff]")}>
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2a2e39] text-[10px] font-bold text-foreground">
+                selected && "bg-secondary shadow-[inset_0_0_0_1px_#8b7cf6]")}>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#252c36] text-[10px] font-bold text-foreground">
                 {initials(s.name)}
               </span>
               <button onClick={() => onSelect(s.name)} className="min-w-0 flex-1 text-left">
@@ -160,7 +160,7 @@ function GenericWatchlistPanel({
       </div>
       <div className="shrink-0 border-t border-border p-3">
         <div className="flex items-start gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#2a2e39] text-xs font-bold">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#252c36] text-xs font-bold">
             {initials(selectedSymbol)}
           </span>
           <div className="min-w-0 flex-1">

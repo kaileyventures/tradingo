@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../../lib/utils.ts";
 
-// TradingView style colour picker: swatch palette, custom gradient + hue,
+// Tradingo colour picker: swatch palette, custom gradient + hue,
 // opacity slider with percent, hex code as the main input, recent colours.
 // Opacity is stored as #RRGGBBAA (plain #RRGGBB when fully opaque).
 

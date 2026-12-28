@@ -129,7 +129,7 @@ function ObjectTreeRow({
   );
 }
 
-/** TradingView-style object tree: every drawing on the symbol, managed per row. */
+/** Tradingo object tree: every drawing on the symbol, managed per row. */
 export function ObjectTreePanel({
   drawings,
   selectedIds,

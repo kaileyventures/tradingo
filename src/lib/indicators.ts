@@ -337,14 +337,14 @@ export const INDICATOR_REGISTRY: IndicatorConfig[] = [
     label: "Relative Strength Index",
     pane: "below",
     defaultParams: { period: 14 },
-    color: "#8884d8",
+    color: "#ba68ff",
   },
   {
     type: "MACD",
     label: "MACD",
     pane: "below",
     defaultParams: { fast: 12, slow: 26, signal: 9 },
-    color: "#2196f3",
+    color: "#42a5f5",
   },
   {
     type: "BOLL",
@@ -365,7 +365,7 @@ export const INDICATOR_REGISTRY: IndicatorConfig[] = [
     label: "Stochastic Oscillator",
     pane: "below",
     defaultParams: { kPeriod: 14, dPeriod: 3 },
-    color: "#ab47bc",
+    color: "#ffd54f",
   },
   {
     type: "VWAP",

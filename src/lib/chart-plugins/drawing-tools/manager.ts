@@ -124,7 +124,7 @@ export interface DrawingToolsManagerOptions {
 }
 
 /**
- * TradingView-style interaction layer for chart drawings.
+ * Tradingo interaction layer for chart drawings.
  *
  * Placement: arm a tool, then click-move-click or press-drag-release with a
  * live preview. Editing: hover highlights, drag anchors or bodies (Shift =

@@ -5,7 +5,7 @@ import type { DrawingLine } from "@/pages/trading/constants";
 
 /**
  * The rectangle's eight resize handles: four corners (both axes) and four
- * mid-edge points (one axis each), TradingView-style.
+ * mid-edge points (one axis each), Tradingo.
  *
  * Pane coordinates here: x grows right, y grows down; the resolver has already
  * turned prices into y, so the test only cares about the geometry.

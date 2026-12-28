@@ -155,9 +155,9 @@ export function ChartToolbar({
     : "--";
 
   return (
-    <div className="flex h-11 items-center gap-1 px-2 border-b border-[#2a2e39] bg-[#131722] text-[13px] shrink-0 overflow-x-auto md:overflow-visible flex-nowrap no-scrollbar">
+    <div className="flex h-12 items-center gap-1.5 px-3 border-b border-[#252c36] bg-[#0f1216] text-[13px] shrink-0 overflow-x-auto md:overflow-visible flex-nowrap no-scrollbar">
       <img src="/logo.svg" alt="Tradingo" className="h-6 w-6 shrink-0 rounded" />
-      {/* Symbol Selector — TradingView style */}
+      {/* Symbol Selector — Tradingo */}
       <div className="relative shrink-0">
         <button
           onClick={() => setShowSymbolSearch((v) => !v)}
@@ -271,14 +271,14 @@ export function ChartToolbar({
       {/* Live Price — bid / ask badges like TradingView */}
       {tick && (
         <div className="flex items-center gap-1 md:gap-1.5 px-1.5 md:px-2 border-l border-r border-border shrink-0">
-          <span className="inline-flex items-center gap-1 px-1 md:px-1.5 py-0.5 rounded bg-[#0ecb81]/15 text-[#0ecb81] font-mono font-bold text-[12px] md:text-[13px] tabular-nums tracking-tight">
+          <span className="inline-flex items-center gap-1 px-1 md:px-1.5 py-0.5 rounded bg-[#26c6da]/15 text-[#26c6da] font-mono font-bold text-[12px] md:text-[13px] tabular-nums tracking-tight">
             {formatNumber(
               tick.bid,
               symbolInfo?.tickSize ? String(symbolInfo.tickSize).split(".")[1]?.length || 2 : 5,
             )}
           </span>
           <span className="text-muted-foreground text-[10px] font-medium">/</span>
-          <span className="inline-flex items-center gap-1 px-1 md:px-1.5 py-0.5 rounded bg-[#f6465d]/15 text-[#f6465d] font-mono font-bold text-[12px] md:text-[13px] tabular-nums tracking-tight">
+          <span className="inline-flex items-center gap-1 px-1 md:px-1.5 py-0.5 rounded bg-[#e91e63]/15 text-[#e91e63] font-mono font-bold text-[12px] md:text-[13px] tabular-nums tracking-tight">
             {formatNumber(
               tick.ask,
               symbolInfo?.tickSize ? String(symbolInfo.tickSize).split(".")[1]?.length || 2 : 5,
@@ -295,12 +295,12 @@ export function ChartToolbar({
         {(["1m","5m","15m","30m","1h","4h","1d","1w"] as Timeframe[]).map((tf) => (
           <button key={tf} onClick={() => onTimeframeChange(tf)} disabled={isReplaying}
             className={cn("px-2 py-1 rounded text-xs font-medium",
-              tf === timeframe ? "bg-[#2962ff] text-white" : "hover:bg-secondary/80 text-muted-foreground hover:text-foreground",
+              tf === timeframe ? "bg-[#8b7cf6] text-white" : "hover:bg-secondary/80 text-muted-foreground hover:text-foreground",
               isReplaying && "opacity-40")}>{tf}</button>
         ))}
         <button onClick={() => setShowTfMenu((v) => !v)} disabled={isReplaying} title="All timeframes"
           className={cn("flex items-center gap-0.5 px-1.5 py-1 rounded text-xs font-medium hover:bg-secondary/80",
-            !["1m","5m","15m","30m","1h","4h","1d","1w"].includes(timeframe) && "bg-[#2962ff] text-white")}>
+            !["1m","5m","15m","30m","1h","4h","1d","1w"].includes(timeframe) && "bg-[#8b7cf6] text-white")}>
           {!["1m","5m","15m","30m","1h","4h","1d","1w"].includes(timeframe) ? timeframe : ""}<ChevronDown className="h-3 w-3" />
         </button>
         {showTfMenu && (
@@ -311,7 +311,7 @@ export function ChartToolbar({
                 <div className="flex flex-wrap gap-0.5">
                   {g.items.map((tf) => (
                     <button key={tf} onClick={() => { onTimeframeChange(tf); setShowTfMenu(false); }}
-                      className={cn("px-2 py-1 rounded text-xs font-medium", tf === timeframe ? "bg-[#2962ff] text-white" : "hover:bg-secondary text-muted-foreground")}>{tf}</button>
+                      className={cn("px-2 py-1 rounded text-xs font-medium", tf === timeframe ? "bg-[#8b7cf6] text-white" : "hover:bg-secondary text-muted-foreground")}>{tf}</button>
                   ))}
                 </div>
               </div>
@@ -373,7 +373,7 @@ export function ChartToolbar({
                   />
                   <span className="flex-1">{ind.label}</span>
                   {activeIndicators.includes(ind.type)
-                    ? <span className="text-[10px] text-[#f6465d]" title="Remove">✕ Remove</span>
+                    ? <span className="text-[10px] text-[#e91e63]" title="Remove">✕ Remove</span>
                     : <span className="text-[10px] text-muted-foreground">+ Add</span>}
                 </button>
               ))}

@@ -9,7 +9,7 @@ import type {
 import { PluginBase } from "../plugin-base";
 
 /**
- * Session Breaks — TradingView-style vertical dashed lines at the first bar
+ * Session Breaks — Tradingo vertical dashed lines at the first bar
  * of each new trading session, separating one trading day's price action
  * from the next on intraday charts.
  *
@@ -31,7 +31,7 @@ export interface SessionBreaksOptions {
 }
 
 const defaultOptions: SessionBreaksOptions = {
-  color: "rgba(130, 150, 190, 0.5)",
+  color: "rgba(59, 130, 246, 0.5)",
   width: 1,
   dash: [5, 5],
   sessionStart: "utc-midnight",

@@ -847,7 +847,7 @@ function exitMarker(ev: ReplayTradeEvent, time: Time): SeriesMarker<Time> {
   return {
     time,
     position: profit ? "aboveBar" : "belowBar",
-    color: profit ? "#0ecb81" : "#f6465d",
+    color: profit ? "#26c6da" : "#e91e63",
     shape: "circle",
     text,
   };
@@ -890,7 +890,7 @@ function OhlcvCell({
       <span className="text-muted-foreground/70">{label}</span>
       <span
         className={cn(
-          up ? "text-[#0ecb81]" : "text-[#f6465d]",
+          up ? "text-[#26c6da]" : "text-[#e91e63]",
           bold ? "font-semibold" : "font-medium",
         )}
       >
@@ -910,7 +910,7 @@ function OhlcvLegendRow({ legend, pipDigits, prefs }: { legend: OhlcvLegend; pip
       <OhlcvCell label="C" value={legend.c} digits={pipDigits} up={up} bold />
       {(prefs?.statusBarChange !== false || prefs?.statusLastDay) && (
       <span
-        className={cn("font-semibold", legend.change >= 0 ? "text-[#0ecb81]" : "text-[#f6465d]")}
+        className={cn("font-semibold", legend.change >= 0 ? "text-[#26c6da]" : "text-[#e91e63]")}
       >
         {legend.change >= 0 ? "+" : ""}
         {legend.change.toFixed(2)}%
@@ -930,9 +930,9 @@ function BidAskRow({ tick, pipDigits }: { tick: TickData; pipDigits: number }) {
   return (
     <div className="flex items-center gap-2 text-[10px] font-mono">
       <span className="text-muted-foreground/50">Bid</span>
-      <span className="text-[#0ecb81]/80">{tick.bid.toFixed(pipDigits)}</span>
+      <span className="text-[#26c6da]/80">{tick.bid.toFixed(pipDigits)}</span>
       <span className="text-muted-foreground/50">Ask</span>
-      <span className="text-[#f6465d]/80">{tick.ask.toFixed(pipDigits)}</span>
+      <span className="text-[#e91e63]/80">{tick.ask.toFixed(pipDigits)}</span>
       <span className="text-muted-foreground/50">Spread</span>
       <span className="text-foreground/50">{spread}</span>
     </div>
@@ -973,7 +973,7 @@ function ChartLegendHeader({
           </span>
         )}
         {prefs?.statusMarket && (
-          <span className={tick ? "text-[#0ecb81]" : "text-muted-foreground"}>{tick ? "● Open" : "● Closed"}</span>
+          <span className={tick ? "text-[#26c6da]" : "text-muted-foreground"}>{tick ? "● Open" : "● Closed"}</span>
         )}
         <span className="text-muted-foreground font-medium">{timeframe}</span>
         {legend && showOhlcLegend && <OhlcvLegendRow legend={legend} pipDigits={pipDigits} prefs={prefs} />}
@@ -989,9 +989,9 @@ function ChartLegendHeader({
       {prefs?.statusBuySell && tick && (
         <div className="pointer-events-auto mt-1 flex gap-1">
           <button onClick={() => onQuickOrder?.("SELL", "LIMIT", tick.bid)}
-            className="rounded bg-[#f6465d] px-3 py-1 text-[11px] font-bold text-white">Sell {tick.bid.toFixed(pipDigits)}</button>
+            className="rounded bg-[#e91e63] px-3 py-1 text-[11px] font-bold text-white">Sell {tick.bid.toFixed(pipDigits)}</button>
           <button onClick={() => onQuickOrder?.("BUY", "LIMIT", tick.ask)}
-            className="rounded bg-[#0ecb81] px-3 py-1 text-[11px] font-bold text-white">Buy {tick.ask.toFixed(pipDigits)}</button>
+            className="rounded bg-[#26c6da] px-3 py-1 text-[11px] font-bold text-white">Buy {tick.ask.toFixed(pipDigits)}</button>
         </div>
       )}
     </div>
@@ -1515,14 +1515,14 @@ export function ChartPanel({
           color: colors.crosshair,
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: "#363a45",
+          labelBackgroundColor: "#2e3642",
           labelVisible: true,
         },
         horzLine: {
           color: colors.crosshair,
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: "#363a45",
+          labelBackgroundColor: "#2e3642",
           labelVisible: true,
         },
       },
@@ -1739,7 +1739,7 @@ export function ChartPanel({
     selectedSymbol,
   ]); // Re-create on theme / precision / symbol change — NOT timeframe (the
   // chart persists across TF switches so drawings never blink out; the
-  // TF-change effect below updates the live state in place, TradingView-style).
+  // TF-change effect below updates the live state in place, Tradingo).
 
   // Update watermark text when symbol changes (visibility comes from settings)
   useEffect(() => {
@@ -2061,7 +2061,7 @@ export function ChartPanel({
             const cfg = INDICATOR_REGISTRY.find((r) => r.type === type);
             const hid = hiddenInds.includes(type);
             return (
-              <div key={type} className="group flex items-center gap-1.5 rounded bg-[#1e222d]/90 px-1.5 py-0.5 text-[11px]">
+              <div key={type} className="group flex items-center gap-1.5 rounded bg-[#171c23]/90 px-1.5 py-0.5 text-[11px]">
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: cfg?.color }} />
                 {chartPrefs.indTitles && <span className={hid ? "text-muted-foreground line-through" : ""}>{cfg?.label ?? type}{chartPrefs.indInputs ? " (14)" : ""}{chartPrefs.indValues && legend ? ` ${legend.c.toFixed(effDigits)}` : ""}</span>}
                 <button type="button" title={hid ? "Show" : "Hide"} className="text-muted-foreground hover:text-foreground"
@@ -2069,7 +2069,7 @@ export function ChartPanel({
                   {hid ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}</button>
                 <button type="button" title="Settings" className="text-muted-foreground hover:text-foreground" onClick={onOpenIndicators}>
                   <Settings2 className="h-3 w-3" /></button>
-                <button type="button" title="Remove" className="text-muted-foreground hover:text-[#f6465d]"
+                <button type="button" title="Remove" className="text-muted-foreground hover:text-[#e91e63]"
                   onClick={() => onToggleIndicator?.(type)}><X className="h-3 w-3" /></button>
               </div>
             );
@@ -2087,13 +2087,13 @@ export function ChartPanel({
             className={cn(
               "px-2 py-1 rounded text-[11px] font-mono font-bold shadow-lg border",
               dragPrice.field === "TP"
-                ? "bg-[#0ecb81]/20 text-[#0ecb81] border-[#0ecb81]/40"
-                : "bg-[#f6465d]/20 text-[#f6465d] border-[#f6465d]/40",
+                ? "bg-[#26c6da]/20 text-[#26c6da] border-[#26c6da]/40"
+                : "bg-[#e91e63]/20 text-[#e91e63] border-[#e91e63]/40",
             )}
           >
             {dragPrice.field} → {dragPrice.price.toFixed(pipDigits)}
             <span
-              className={dragPrice.pnlUsd >= 0 ? "ml-1.5 text-[#0ecb81]" : "ml-1.5 text-[#f6465d]"}
+              className={dragPrice.pnlUsd >= 0 ? "ml-1.5 text-[#26c6da]" : "ml-1.5 text-[#e91e63]"}
             >
               {dragPrice.pnlUsd >= 0 ? "+" : ""}${dragPrice.pnlUsd.toFixed(2)}
             </span>
@@ -2162,7 +2162,7 @@ export function ChartPanel({
         />
       )}
 
-      {/* Chart-wide right-click menu (TradingView-style) */}
+      {/* Chart-wide right-click menu (Tradingo) */}
       {chartMenu && (
         <ChartContextMenu
           x={chartMenu.x}
@@ -2196,10 +2196,10 @@ export function ChartPanel({
         hasAccount={!!accountId}
       />
 
-      {chartPrefs.statusLogo && <img src="/logo.svg" alt="" className="absolute bottom-9 left-14 z-10 h-10 w-10 rounded opacity-25 pointer-events-none select-none" />}
+      {chartPrefs.statusLogo && <img src="/logo.svg" alt="" className="absolute bottom-9 left-14 z-10 h-10 w-10 rounded opacity-40 pointer-events-none select-none" />}
       <button type="button" title="Auto fit chart to visible candles"
         onClick={() => chartRef.current?.priceScale("right").applyOptions({ autoScale: true })}
-        className={cn("absolute bottom-9 right-2 z-20 rounded bg-[#1e222d] px-2 py-1 text-[11px] font-semibold text-primary border border-border hover:bg-secondary",
+        className={cn("absolute bottom-9 right-2 z-20 rounded bg-[#171c23] px-2 py-1 text-[11px] font-semibold text-primary border border-border hover:bg-secondary",
           chartPrefs.navButtons === "never" && "hidden", chartPrefs.navButtons === "hover" && "opacity-0 hover:opacity-100")}>
         AUTO
       </button>

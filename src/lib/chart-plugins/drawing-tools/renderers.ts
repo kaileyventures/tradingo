@@ -279,7 +279,7 @@ function renderText(scope: BitmapCoordinatesRenderingScope, e: ResolvedEntry): v
   const by = at.y - pad;
 
   if (e.d.textBg) {
-    ctx.fillStyle = e.d.textBgColor ?? "#1e222d";
+    ctx.fillStyle = e.d.textBgColor ?? "#171c23";
     ctx.fillRect(bx, by, boxW, boxH);
   }
   if (e.d.textBorder) {
@@ -558,7 +558,7 @@ function drawRectHandles(
   drawHandle(scope, { x: a.x, y: b.y }, color);
   drawHandle(scope, { x: b.x, y: a.y }, color);
   if (!edgeMidpoints) return;
-  // TradingView-style side handles: each one resizes a single edge.
+  // Tradingo side handles: each one resizes a single edge.
   const midX = (a.x + b.x) / 2;
   const midY = (a.y + b.y) / 2;
   drawHandle(scope, { x: midX, y: a.y }, color);

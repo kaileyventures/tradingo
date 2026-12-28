@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 
 /**
- * Drag-to-move for floating dialogs/panels (TradingView-style).
+ * Drag-to-move for floating dialogs/panels (Tradingo).
  *
  * Attach `onPointerDown` to the drag handle (usually the dialog header) and
  * spread `style` onto the floating element. The offset accumulates across

@@ -205,7 +205,7 @@ function rectCornerHit(e: ResolvedEntry, p: Pt, tol: Tol): Hit | null {
 }
 
 /**
- * Mid-edge handles, TradingView-style. Each one moves a single side, so the hit
+ * Mid-edge handles, Tradingo. Each one moves a single side, so the hit
  * region carries only the time key (left/right) or the price key (top/bottom).
  * The key is picked from the geometric edge, not the anchor order, so a
  * rectangle drawn top-to-bottom still resizes the edge under the cursor.

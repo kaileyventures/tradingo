@@ -11,7 +11,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { chartBottom, cn } from "../../lib/utils.ts";
 
-// ── Chart context menu (TradingView-style right-click menu) ──────────────────
+// ── Chart context menu (Tradingo right-click menu) ──────────────────
 // Rendered by ChartPanel at the cursor position when the user right-clicks
 // empty chart space (right-clicks on a drawing open the drawing menu instead).
 

@@ -38,7 +38,7 @@ import {
   setTypeDefault,
 } from "./drawingStyles.ts";
 
-// ── Floating toolbar (TradingView-style) shown while a drawing is selected ──
+// ── Floating toolbar (Tradingo) shown while a drawing is selected ──
 
 export interface DrawingToolbarProps {
   drawing: DrawingLine;
@@ -194,12 +194,12 @@ export function DrawingFloatingToolbar({
   };
   const templates = getTemplates();
   const width = drawing.width ?? 2;
-  const pop = cn("absolute left-1/2 z-30 -translate-x-1/2 rounded-lg border border-border bg-[#1e222d] p-2 shadow-xl",
+  const pop = cn("absolute left-1/2 z-30 -translate-x-1/2 rounded-lg border border-border bg-[#171c23] p-2 shadow-xl",
     popUp ? "bottom-full mb-1" : "top-full mt-1");
   return (
     <div className="absolute bottom-12 left-1/2 z-40 -translate-x-1/2">
       <div ref={barRef} style={drag.style}
-        className="relative flex items-center gap-0.5 rounded-lg border border-white/10 bg-[#1e222d]/95 px-1.5 py-1 shadow-2xl">
+        className="relative flex items-center gap-0.5 rounded-lg border border-white/10 bg-[#171c23]/95 px-1.5 py-1 shadow-2xl">
         <div onPointerDown={drag.onPointerDown} title="Drag to move"
           className="flex cursor-move items-center px-0.5 text-muted-foreground/70 hover:text-foreground">
           <GripVertical className="h-4 w-4" />
@@ -616,7 +616,7 @@ function TextToggleRow({
   );
 }
 
-// TradingView-style text editor: large multi-line input plus rich styling.
+// Tradingo text editor: large multi-line input plus rich styling.
 function TextSettings({
   drawing,
   patch,
@@ -642,7 +642,7 @@ function TextSettings({
         label="Background"
         enabled={Boolean(drawing.textBg)}
         color={drawing.textBgColor ?? ""}
-        fallback="#1e222d"
+        fallback="#171c23"
         onToggle={(textBg) => patch({ textBg })}
         onColor={(textBgColor) => patch({ textBgColor, textBg: true })}
       />
@@ -820,7 +820,7 @@ export function DrawingSettingsDialog({
               onRemove();
               onClose();
             }}
-            className="flex items-center gap-1.5 px-2 py-1 rounded text-xs text-[#f6465d] hover:bg-[#f6465d]/10"
+            className="flex items-center gap-1.5 px-2 py-1 rounded text-xs text-[#e91e63] hover:bg-[#e91e63]/10"
           >
             <Trash2 className="h-3 w-3" />
             Delete
@@ -870,7 +870,7 @@ function MenuItem({
       onClick={onClick}
       className={cn(
         "flex w-full items-center gap-2 px-3 py-1.5 text-xs hover:bg-secondary text-left",
-        danger ? "text-[#f6465d]" : "text-foreground",
+        danger ? "text-[#e91e63]" : "text-foreground",
       )}
     >
       <Icon className="h-3.5 w-3.5" />

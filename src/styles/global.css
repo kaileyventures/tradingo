@@ -5,30 +5,30 @@
 @layer base {
   /* Deep dark trading theme — inspired by E8 Markets aesthetic */
   :root {
-    --background: 222 24% 9%;
+    --background: 222 32% 10%;
     --foreground: 210 20% 88%;
-    --card: 222 24% 9%;
+    --card: 222 30% 13%;
     --card-foreground: 210 20% 88%;
-    --primary: 221 100% 58%;
+    --primary: 187 71% 50%;
     --primary-foreground: 220 20% 4.5%;
-    --secondary: 222 18% 16%;
+    --secondary: 220 14% 15%;
     --secondary-foreground: 210 20% 88%;
-    --muted: 222 16% 19%;
+    --muted: 220 13% 18%;
     --muted-foreground: 220 10% 55%;
-    --accent: 221 100% 58%;
+    --accent: 187 71% 50%;
     --accent-foreground: 220 20% 4.5%;
-    --destructive: 0 72% 56%;
+    --destructive: 340 82% 52%;
     --destructive-foreground: 210 40% 98%;
-    --border: 222 16% 19%;
-    --input: 222 18% 16%;
-    --ring: 221 100% 58%;
-    --radius: 0.25rem;
-    --success: 160 84% 44%;
+    --border: 220 13% 18%;
+    --input: 220 14% 14%;
+    --ring: 187 71% 50%;
+    --radius: 0.625rem;
+    --success: 187 71% 50%;
     --warning: 38 92% 50%;
-    --buy: 160 84% 44%;
-    --sell: 0 72% 56%;
+    --buy: 187 71% 50%;
+    --sell: 340 82% 52%;
     --panel-header: 222 18% 16%;
-    --glow: 221 100% 58%;
+    --glow: 187 71% 50%;
   }
 
   /* Light theme */
@@ -76,7 +76,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: -apple-system, "Trebuchet MS", Roboto, Ubuntu, sans-serif;
+    font-family: Inter, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -0.01em;
     font-size: 13px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
@@ -319,3 +319,9 @@
     }
   }
 }
+
+/* Tradingo fresh design layer */
+button { transition: background-color .15s ease, color .15s ease, transform .1s ease; }
+button:active { transform: scale(.97); }
+::-webkit-scrollbar-thumb { background: hsl(220 13% 24%); }
+::selection { background: hsl(187 71% 50% / .35); }

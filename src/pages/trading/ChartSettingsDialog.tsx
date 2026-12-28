@@ -13,7 +13,7 @@ import HexColorPicker from "../../components/ui/HexColorPicker.tsx";
 import { chartTemplatesApi } from "../../services/api/chart-templates.ts";
 import { CHART_COLORS, type ChartColors } from "./constants.ts";
 
-// TradingView-style Settings: Symbol / Status line / Scales and lines /
+// Tradingo Settings: Symbol / Status line / Scales and lines /
 // Canvas / Trading / Alerts / Events. Controls apply live and persist via
 // updateChartPreferences; Cancel restores the snapshot taken on open.
 
@@ -143,7 +143,7 @@ function StatusTab({ prefs }: { prefs: ChartPreferences }) {
       <div className="flex items-center gap-4">
         <span className="w-40"><Check label="Background" checked={prefs.indBackground} onChange={(v) => set({ indBackground: v })} /></span>
         <input type="range" min={0} max={100} value={prefs.indBgOpacity}
-          onChange={(e) => set({ indBgOpacity: Number(e.target.value) })} className="w-44 accent-[#2962ff]" />
+          onChange={(e) => set({ indBgOpacity: Number(e.target.value) })} className="w-44 accent-[#8b7cf6]" />
       </div>
     </div>
   );

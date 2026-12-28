@@ -154,7 +154,7 @@ function ClampFlyout({ className, children }: { className: string; children: Rea
   }, []);
   return (
     <div ref={ref} style={shift ? { transform: `translateY(${shift}px)` } : undefined}
-      className={cn("absolute left-full top-0 z-50 ml-1 overflow-y-auto rounded-md border border-border bg-[#1e222d] shadow-xl", className)}>
+      className={cn("absolute left-full top-0 z-50 ml-1 overflow-y-auto rounded-md border border-border bg-[#171c23] shadow-xl", className)}>
       {children}
     </div>
   );
@@ -321,7 +321,7 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
     <>
       {favMetas.length > 0 && (
         <div ref={favRef} style={favDrag.style}
-          className={cn("absolute bottom-10 left-1/2 z-40 flex -translate-x-1/2 items-center gap-0.5 rounded-[8px] border border-white/10 bg-[#1e222d] p-1 shadow-2xl",
+          className={cn("absolute bottom-10 left-1/2 z-40 flex -translate-x-1/2 items-center gap-0.5 rounded-[8px] border border-white/10 bg-[#171c23] p-1 shadow-2xl",
             favVertical && "flex-col")}>
           <div onPointerDown={favDrag.onPointerDown}
             onDoubleClick={() => { const v = !favVertical; setFavVertical(v); try { localStorage.setItem("tradingo:fav-vertical", v ? "1" : "0"); } catch { /* ignore */ } }}

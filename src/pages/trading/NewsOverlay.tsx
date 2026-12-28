@@ -65,7 +65,7 @@ export function NewsOverlay({
           <div
             className={cn(
               "w-[calc(100vw-2rem)] sm:w-[280px] rounded-lg shadow-2xl border overflow-hidden",
-              isDark ? "bg-[#1e222d] border-[#363a45]" : "bg-white border-gray-200",
+              isDark ? "bg-[#171c23] border-[#2e3642]" : "bg-white border-gray-200",
             )}
           >
             <div
@@ -159,7 +159,7 @@ export function NewsOverlay({
           <div
             className={cn(
               "rounded-lg shadow-2xl border overflow-hidden",
-              isDark ? "bg-[#1e222d] border-[#363a45]" : "bg-white border-gray-200",
+              isDark ? "bg-[#171c23] border-[#2e3642]" : "bg-white border-gray-200",
             )}
           >
             <div
