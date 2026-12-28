@@ -187,3 +187,4 @@ button:disabled{opacity:.35;cursor:default}
 .bottomopts{border-top:1px solid #252e47;margin-top:14px;padding-top:16px}
 @media(max-width:560px){.indmodal{padding:14px}.namein{width:88px}.indmodal input[type=time]{width:104px;padding:9px 6px}
  .zonegrid{grid-template-columns:74px 1fr}.zonegrid label{grid-column:2}}
+.zoomctl{position:absolute;right:76px;bottom:36px;display:flex;gap:2px;background:rgba(23,29,46,.94);border:1px solid #252e47;border-radius:8px;padding:2px;z-index:30}.zoomctl button{width:30px;height:28px;color:#d1d4dc;border-radius:6px}.zoomctl button:hover{background:#1e263d}
