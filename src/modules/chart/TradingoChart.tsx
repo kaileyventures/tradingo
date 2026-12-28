@@ -9,7 +9,7 @@ import type{Indicators}from '../indicators/calc';
 const SAMPLE=import.meta.env.VITE_PREVIEW_SAMPLE==='1';
 function load<T>(key:string,fallback:T):T{try{const v=localStorage.getItem(key);
  return v?JSON.parse(v)as T:fallback}catch{return fallback}}
-export default function TradingoChart({theme}:{theme:ChartTheme}){
+export default function TradingoChart({theme,onTheme}:{theme:ChartTheme;onTheme:()=>void}){
  const[symbol,setSymbol]=useState('BINANCE:BTCUSDT');const[res,setRes]=useState('15');
  const[customs,setCustoms]=useState<string[]>(()=>load('tradingo:custom-tf',[]));
  const[bars,setBars]=useState<Bar[]>([]);const[status,setStatus]=useState('Loading...');
@@ -44,6 +44,7 @@ export default function TradingoChart({theme}:{theme:ChartTheme}){
  const change=shown&&shown.open?(shown.close-shown.open)/shown.open*100:0;
  return <div className="chartcol">
   <TopBar symbol={symbol} res={res} customs={customs} kind={kind} ind={ind}
+   theme={theme} onTheme={onTheme}
    onSymbol={setSymbol} onRes={setRes}
    onCustom={r=>{const next=[...new Set([...customs,r])].slice(-12);setCustoms(next);
     try{localStorage.setItem('tradingo:custom-tf',JSON.stringify(next))}catch{/* ignore */}

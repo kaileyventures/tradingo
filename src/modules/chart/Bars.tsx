@@ -8,6 +8,7 @@ export const resLabel=(r:string)=>r.endsWith('S')?r.slice(0,-1)+'s':
  r==='60'?'1h':r==='120'?'2h':r==='180'?'3h':r==='240'?'4h':r==='360'?'6h':r==='480'?'8h':r==='720'?'12h':
  /^\d+$/.test(r)?r+'m':r;
 interface TopProps{symbol:string;res:string;customs:string[];kind:'candles'|'line';ind:Indicators;
+ theme:'dark'|'light';onTheme:()=>void;
  onSymbol:(s:string)=>void;onRes:(r:string)=>void;onCustom:(r:string)=>void;
  onKind:(k:'candles'|'line')=>void;onInd:(i:Indicators)=>void;onUndo:()=>void;onRedo:()=>void;
  canUndo:boolean;canRedo:boolean;onSettings:()=>void}
@@ -40,7 +41,13 @@ export function TopBar(p:TopProps){
   <button title="Undo" disabled={!p.canUndo} onClick={p.onUndo}><ToolIcon name="undo"/></button>
   <button title="Redo" disabled={!p.canRedo} onClick={p.onRedo}><ToolIcon name="redo"/></button>
   <button title="Settings" onClick={p.onSettings}><ToolIcon name="gear"/></button>
-  <button title="Fullscreen" onClick={()=>document.documentElement.requestFullscreen?.().catch(()=>{})}>
+  <button className="themebtn-top" title={p.theme==='dark'?'Light theme':'Dark theme'}
+   aria-label={p.theme==='dark'?'Light theme':'Dark theme'} onClick={p.onTheme}>
+   {p.theme==='dark'
+    ?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    :<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>}
+  </button>
+  <button className="fullbtn" title="Fullscreen" onClick={()=>document.documentElement.requestFullscreen?.().catch(()=>{})}>
    <ToolIcon name="full"/></button>
   {search&&<div className="searchpop"><input autoFocus value={q} onChange={e=>setQ(e.target.value)}
     placeholder="BTC, XAUUSD, EURUSD..."/>
@@ -72,17 +79,49 @@ interface LeftProps{tool:Tool;magnet:boolean;locked:boolean;hidden:boolean;favs:
  onFav:(t:Tool)=>void;onDeleteAll:()=>void}
 export function LeftToolbar(p:LeftProps){
  const[open,setOpen]=useState('');
- return <aside className="leftbar">
-  {TOOL_GROUPS.map(g=><div className="toolgroup" key={g.id}>
-   <button className={g.tools.some(t=>t.id===p.tool)?'on':''} title={g.tools[0].label}
-    onClick={()=>{p.onTool(g.tools[0].id);setOpen(open===g.id?'':g.id)}}>
-    <ToolIcon name={g.tools.find(t=>t.id===p.tool)?.id||g.tools[0].id}/>
+ const[last,setLast]=useState<Record<string,Tool>>(()=>Object.fromEntries(
+  TOOL_GROUPS.map(g=>[g.id,g.tools[0].id])));
+ const barRef=useRef<HTMLElement>(null);
+ const press=useRef<number|undefined>(undefined);
+ const longPressed=useRef(false);
+ useEffect(()=>{if(!open)return;
+  const outside=(e:PointerEvent)=>{if(barRef.current&&!barRef.current.contains(e.target as Node))setOpen('')};
+  const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen('')};
+  document.addEventListener('pointerdown',outside);document.addEventListener('keydown',esc);
+  return()=>{document.removeEventListener('pointerdown',outside);
+   document.removeEventListener('keydown',esc)}},[open]);
+ const pick=(gid:string,t:Tool)=>{setLast(s=>({...s,[gid]:t}));p.onTool(t);setOpen('')};
+ return <aside className="leftbar" ref={barRef}>
+  {TOOL_GROUPS.map(g=>{const current=g.tools.find(t=>t.id===p.tool)?.id||last[g.id]||g.tools[0].id;
+   const label=g.tools.find(t=>t.id===current)?.label||g.tools[0].label;
+   return <div className="toolgroup" key={g.id}>
+   <button className={g.tools.some(t=>t.id===p.tool)?'on':''} title={label}
+    aria-haspopup={g.tools.length>1?'menu':undefined} aria-expanded={open===g.id}
+    onPointerDown={e=>{if(g.tools.length<2||e.pointerType==='mouse')return;
+     longPressed.current=false;
+     press.current=window.setTimeout(()=>{longPressed.current=true;
+      setOpen(open===g.id?'':g.id)},450)}}
+    onPointerUp={()=>window.clearTimeout(press.current)}
+    onPointerLeave={()=>window.clearTimeout(press.current)}
+    onContextMenu={e=>{if(g.tools.length>1){e.preventDefault();setOpen(open===g.id?'':g.id)}}}
+    onClick={e=>{if(longPressed.current){longPressed.current=false;return}
+     const r=(e.currentTarget as HTMLButtonElement).getBoundingClientRect();
+     const arrowZone=g.tools.length>1&&e.clientX>r.right-13&&e.clientY>r.bottom-15;
+     if(arrowZone)setOpen(open===g.id?'':g.id);
+     else pick(g.id,current)}}>
+    <ToolIcon name={current}/>
     {g.tools.length>1&&<i className="caret"/>}</button>
-   {open===g.id&&<div className="flyout">{g.tools.map(t=><div className="flyrow" key={t.id}>
-    <button onClick={()=>{p.onTool(t.id);setOpen('')}}><ToolIcon name={t.id}/>{t.label}</button>
-    <button className={p.favs.includes(t.id)?'star on':'star'} title="Favourite"
-     onClick={()=>p.onFav(t.id)}><ToolIcon name="star" size={15}/></button></div>)}</div>}
-  </div>)}
+   {open===g.id&&<div className="flyout" role="menu">{g.tools.map(t=>
+    <div className={t.id===p.tool?'flyrow active':'flyrow'} key={t.id}>
+    <button role="menuitem" onClick={()=>pick(g.id,t.id)}>
+     <ToolIcon name={t.id}/><span>{t.label}</span></button>
+    <button className={p.favs.includes(t.id)?'star on':'star'}
+     title={p.favs.includes(t.id)?'Remove from favourites':'Add to favourites'}
+     aria-label={(p.favs.includes(t.id)?'Remove ':'Add ')+t.label+' favourite'}
+     aria-pressed={p.favs.includes(t.id)}
+     onClick={e=>{e.stopPropagation();p.onFav(t.id)}}>
+     <ToolIcon name="star" size={15}/></button></div>)}</div>}
+  </div>})}
   <button className={p.magnet?'on':''} title="Magnet" onClick={p.onMagnet}><ToolIcon name="magnet"/></button>
   <button className={p.locked?'on':''} title={p.locked?'Unlock drawings':'Lock drawings'}
    onClick={p.onLock}><ToolIcon name={p.locked?'lock':'unlock'}/></button>
@@ -92,7 +131,9 @@ export function LeftToolbar(p:LeftProps){
  </aside>}
 export function FavouritesBar({favs,tool,onTool}:{favs:Tool[];tool:Tool;onTool:(t:Tool)=>void}){
  const[pos,setPos]=useState(()=>{try{return JSON.parse(localStorage.getItem('tradingo:favpos')||'{"x":64,"y":90}')}catch{return{x:64,y:90}}});
- const[order,setOrder]=useState<Tool[]>(favs);useEffect(()=>setOrder(favs),[favs]);
+ const[order,setOrder]=useState<Tool[]>(favs);
+ useEffect(()=>setOrder(prev=>[...prev.filter(t=>favs.includes(t)),
+  ...favs.filter(t=>!prev.includes(t))]),[favs]);
  const drag=useRef<{x:number;y:number;px:number;py:number}|null>(null);
  if(!order.length)return null;
  return <div className="favbar" style={{left:pos.x,top:pos.y}}
