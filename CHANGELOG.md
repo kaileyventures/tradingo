@@ -3,6 +3,7 @@
 ## 2026-12-28
 
 ### Fixed
+- Drawing tool flyouts for lower rail groups now open upward so every tool shows on screen, rail buttons compact so bottom actions fit, favourite pill bar stays inside chart panel. All 88 tools audited for create/render/hit paths.
 - Real data only: demo seeded bars no longer mix with live quotes (fake BTC drop line), crypto history retries real exchanges, forex/indices OANDA only, quote polling sequential so ADAUSD price shows.
 
 ### Added
