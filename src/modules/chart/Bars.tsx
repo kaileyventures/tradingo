@@ -11,7 +11,7 @@ interface TopProps{symbol:string;res:string;customs:string[];kind:'candles'|'lin
  theme:'dark'|'light';onTheme:()=>void;
  onSymbol:(s:string)=>void;onRes:(r:string)=>void;onCustom:(r:string)=>void;
  onKind:(k:'candles'|'line')=>void;onInd:(i:Indicators)=>void;onUndo:()=>void;onRedo:()=>void;
- canUndo:boolean;canRedo:boolean;onSettings:()=>void}
+ canUndo:boolean;canRedo:boolean;onSettings:()=>void;onIndSettings:(w:'kz'|'ict')=>void}
 export function TopBar(p:TopProps){
  const[search,setSearch]=useState(false);const[q,setQ]=useState('BTC');const[hits,setHits]=useState<SearchHit[]>([]);
  const[menu,setMenu]=useState('');const[custom,setCustom]=useState('');
@@ -53,11 +53,15 @@ export function TopBar(p:TopProps){
     placeholder="BTC, XAUUSD, EURUSD..."/>
    <div className="hits">{hits.map(h=><button key={h.full} onClick={()=>{p.onSymbol(h.full);setSearch(false)}}>
     <b>{h.symbol}</b><span>{h.desc}</span><em>{h.exchange}</em></button>)}
-    {!hits.length&&<p className="muted">Kujh nyi mileya</p>}</div></div>}
+    {!hits.length&&<p className="muted">Nothing found</p>}</div></div>}
   {menu==='ind'&&<div className="menupop indpop">{(['ema','rsi','ict','killzones']as const).map(k=>
-   <label key={k}><input type="checkbox" checked={p.ind[k]}
+   <div className="indrow" key={k}><label><input type="checkbox" checked={p.ind[k]}
     onChange={e=>p.onInd({...p.ind,[k]:e.target.checked})}/>
-    {k==='ema'?'EMA 20':k==='rsi'?'RSI 14':k==='ict'?'ICT zones':'Killzones'}</label>)}</div>}
+    {k==='ema'?'EMA 20':k==='rsi'?'RSI 14':k==='ict'?'ICT zones':'ICT killzones'}</label>
+   {(k==='ict'||k==='killzones')&&<button className="indgear" title="Settings"
+     aria-label={(k==='ict'?'ICT zones':'ICT killzones')+' settings'}
+     onClick={()=>{setMenu('');p.onIndSettings(k==='ict'?'ict':'kz')}}>
+     <ToolIcon name="gear" size={16}/></button>}</div>)}</div>}
   {menu==='tfpanel'&&<div className="menupop tfpanel">
    {groups.map(([label,list])=><div className="tfgroup" key={label}><h4>{label}</h4>
     <div className="tfgrid">{list.map(r=><span className="tfcell" key={r}>
@@ -71,7 +75,7 @@ export function TopBar(p:TopProps){
      onKeyDown={e=>{if(e.key==='Enter'){const r=parseCustomTf(custom);
       if(r){p.onCustom(r);setMenu('')}}}}/>
     <button onClick={()=>{const r=parseCustomTf(custom);
-     if(r){p.onCustom(r);setMenu('')}}}>La do</button></div>
+     if(r){p.onCustom(r);setMenu('')}}}>Add</button></div>
   </div>}
  </header>}
 interface LeftProps{tool:Tool;magnet:boolean;locked:boolean;hidden:boolean;favs:Tool[];
@@ -177,5 +181,5 @@ export function RightRail({drawings,onSymbol,onDelete}:
   {panel==='obj'&&<div className="railpop"><h3>Objects</h3>
    {drawings.map(d=><div className="objrow" key={d.id}><span>{TOOL_LABELS[d.tool]||d.tool}</span>
     <button onClick={()=>onDelete(d.id)}>Delete</button></div>)}
-   {!drawings.length&&<p className="muted">Koi drawing nyi</p>}</div>}
+   {!drawings.length&&<p className="muted">No drawings yet</p>}</div>}
  </aside>}

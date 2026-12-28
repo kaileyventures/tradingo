@@ -17,18 +17,28 @@ export function swings(bars:Bar[]):Swing[]{const out:Swing[]=[];let lastH:number
    out.push({idx:i,price:b.low,high:false,label:lastL===null?'L':b.low<lastL?'LL':'HL'});lastL=b.low}}
  return out.sort((a,b)=>a.idx-b.idx)}
 export interface Zone{from:number;to:number;top:number;bottom:number;label:string;bull:boolean}
-export function ictZones(bars:Bar[]):Zone[]{const zones:Zone[]=[];const range=Math.max(...bars.map(b=>b.high))-Math.min(...bars.map(b=>b.low));
- for(let i=2;i<bars.length&&zones.length<12;i++){const a=bars[i-2],b=bars[i-1],c=bars[i];
+export function ictZones(bars:Bar[],extend=20,max=6):Zone[]{const zones:Zone[]=[];
+ if(bars.length<3)return zones;
+ const range=Math.max(...bars.map(b=>b.high))-Math.min(...bars.map(b=>b.low));
+ const to=(i:number)=>Math.min(bars.length-1,i+extend);
+ for(let i=2;i<bars.length;i++){const a=bars[i-2],b=bars[i-1],c=bars[i];
   if(c.low>a.high&&b.close>b.open&&b.high-b.low>range*0.03)
-   zones.push({from:i-1,to:Math.min(bars.length-1,i+18),top:c.low,bottom:a.high,label:'FVG',bull:true});
+   zones.push({from:i-1,to:to(i),top:c.low,bottom:a.high,label:'FVG',bull:true});
   else if(c.high<a.low&&b.close<b.open&&b.high-b.low>range*0.03)
-   zones.push({from:i-1,to:Math.min(bars.length-1,i+18),top:a.low,bottom:c.high,label:'FVG',bull:false});
+   zones.push({from:i-1,to:to(i),top:a.low,bottom:c.high,label:'FVG',bull:false});
   const disp=Math.abs(b.close-b.open)>range*0.06;
   if(disp&&b.close>b.open&&a.close<a.open)
-   zones.push({from:i-2,to:Math.min(bars.length-1,i+18),top:Math.max(a.open,a.close),bottom:Math.min(a.open,a.close),label:'Bu-OB',bull:true});
+   zones.push({from:i-2,to:to(i),top:Math.max(a.open,a.close),bottom:Math.min(a.open,a.close),label:'Bu-OB',bull:true});
   else if(disp&&b.close<b.open&&a.close>a.open)
-   zones.push({from:i-2,to:Math.min(bars.length-1,i+18),top:Math.max(a.open,a.close),bottom:Math.min(a.open,a.close),label:'Be-OB',bull:false})}
- return zones.slice(-6)}
+   zones.push({from:i-2,to:to(i),top:Math.max(a.open,a.close),bottom:Math.min(a.open,a.close),label:'Be-OB',bull:false});
+  // breaker: strong close through the prior 5-bar range, zone on last opposite candle
+  if(i>=7){const prior=bars.slice(i-6,i-1);
+   const pHi=Math.max(...prior.map(x=>x.high)),pLo=Math.min(...prior.map(x=>x.low));
+   if(disp&&b.close>b.open&&b.close>pHi&&a.close<a.open)
+    zones.push({from:i-2,to:to(i),top:Math.max(a.open,a.close),bottom:Math.min(a.open,a.close),label:'Bu-BB',bull:true});
+   else if(disp&&b.close<b.open&&b.close<pLo&&a.close>a.open)
+    zones.push({from:i-2,to:to(i),top:Math.max(a.open,a.close),bottom:Math.min(a.open,a.close),label:'Be-BB',bull:false})}}
+ return zones.slice(-Math.max(1,max))}
 export const KILLZONES:[string,number,number,string][]=[
  ['Asian',20,24,'rgba(120,90,200,'],['London',2,5,'rgba(38,198,218,'],
  ['NY AM',7,10,'rgba(15,163,92,'],['London Close',10,12,'rgba(240,180,40,'],

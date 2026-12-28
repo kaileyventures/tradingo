@@ -2,12 +2,13 @@ import{useEffect,useRef,useState}from 'react';
 import type{Bar}from '../feed/exchanges';
 import{THEMES,type ChartTheme}from './theme';
 import{FIB,FIBEXT,TOOL_POINTS,type Drawing,type Pt,type Tool}from '../drawing/types';
-import{ema,rsi,swings,ictZones,KILLZONES,nyHour,type Indicators}from '../indicators/calc';
+import{ema,rsi,swings,ictZones,nyHour,type Indicators}from '../indicators/calc';
+import{hexA,inSession,type IctSettings,type KillzoneSettings}from '../indicators/settings';
 import{resSeconds}from '../feed/fold';
 interface Props{bars:Bar[];theme:ChartTheme;kind:'candles'|'line';res:string;tool:Tool;magnet:boolean;
  locked:boolean;hidden:boolean;
  drawings:Drawing[];onDraw:(d:Drawing)=>void;onErase:(id:string)=>void;
- ind:Indicators;log:boolean;span:number|null;autoKey:number;
+ ind:Indicators;kz:KillzoneSettings;ict:IctSettings;log:boolean;span:number|null;autoKey:number;
  onHover:(b:Bar|null)=>void;status:string}
 // Tradingo mark drawn inside canvas (user SVG, viewBox -8 0 264 256)
 const MARK=new Path2D('M238 52H192A116 116 0 0 0 76 168v68h58v-68a58 58 0 0 1 58-58h46V52z');
@@ -44,7 +45,7 @@ export default function ChartCanvas(p:Props){
    const plotW=W-AXIS,plotH=H-TIMEH-(p.ind.rsi?70:0);
    if(!p.bars.length){drawMark(ctx,14,plotH-44,30,p.theme==='dark');
     ctx.fillStyle=c.muted;ctx.font='14px system-ui';ctx.textAlign='center';
-    ctx.fillText(p.status||'No data, source nyi mileya',W/2,H/2);return}
+    ctx.fillText(p.status||'No data from this source',W/2,H/2);return}
    const end=Math.max(1,p.bars.length-view.offset),start=Math.max(0,end-view.count);
    const vis=p.bars.slice(start,end);if(!vis.length)return;
    let hi=Math.max(...vis.map(b=>b.high)),lo=Math.min(...vis.map(b=>b.low));
@@ -52,17 +53,31 @@ export default function ChartCanvas(p:Props){
    const y=(price:number)=>{if(p.log&&price>0&&lo>0)return plotH-(Math.log(price)-Math.log(lo))/(Math.log(hi)-Math.log(lo))*plotH;
     return plotH-(price-lo)/(hi-lo)*plotH};
    const step=plotW/Math.max(vis.length,1),x=(i:number)=>(i-start+0.5)*step;
-   // killzones behind candles, bot style session boxes
+   // killzones behind candles: full height = low tint + name heading at top of the column,
+   // session high-low = colour only between H/L with the name inside the box
+   const kzHeadings:{name:string;color:string;x0:number;w:number}[]=[];
    if(p.ind.killzones){let cur='';let from=0;
     const flush=(to:number)=>{if(!cur)return;const seg=vis.slice(from,to);if(!seg.length)return;
-     const kz=KILLZONES.find(k=>k[0]===cur)!;const top=Math.max(...seg.map(b=>b.high)),bot=Math.min(...seg.map(b=>b.low));
-     ctx.fillStyle=kz[3]+'0.08)';ctx.fillRect(x(start+from)-step/2,y(top),step*(to-from),y(bot)-y(top));
-     ctx.strokeStyle=kz[3]+'0.55)';ctx.setLineDash([4,4]);
-     ctx.strokeRect(x(start+from)-step/2,y(top),step*(to-from),y(bot)-y(top));ctx.setLineDash([]);
-     ctx.fillStyle=kz[3]+'0.9)';ctx.font='10px system-ui';ctx.textAlign='left';
-     ctx.fillText(cur,x(start+from)-step/2+4,y(top)+12)};
-    vis.forEach((b,i)=>{const h=nyHour(b.time);const z=KILLZONES.find(k=>h>=k[1]&&h<k[2])?.[0]||'';
-     if(z!==cur){flush(i);cur=z;from=i}});flush(vis.length)}
+     const kz=p.kz.sessions.find(k=>k.id===cur);if(!kz||!kz.show)return;
+     const top=Math.max(...seg.map(b=>b.high)),bot=Math.min(...seg.map(b=>b.low));
+     const x0=x(start+from)-step/2,w=step*(to-from);
+     const yTop=y(top),yBot=y(bot);
+     if(p.kz.colourMode==='full'){
+      // ghat opacity: sirf tint, session opacity full column te zyada ho jandi
+      ctx.fillStyle=hexA(kz.color,p.kz.tint);ctx.fillRect(x0,0,w,plotH);
+      if(p.kz.names)kzHeadings.push({name:kz.name,color:kz.color,x0,w});
+     }else{
+      ctx.fillStyle=hexA(kz.color,kz.opacity*0.45+p.kz.tint);
+      ctx.fillRect(x0,yTop,w,yBot-yTop);
+      if(p.kz.names){ctx.fillStyle=hexA(kz.color,95);ctx.font='bold 10px system-ui';ctx.textAlign='left';
+       ctx.fillText(kz.name,x0+4,yTop+13)}}
+     ctx.strokeStyle=hexA(kz.color,kz.opacity);ctx.setLineDash([4,4]);
+     ctx.beginPath();ctx.moveTo(x0,yTop);ctx.lineTo(x0+w,yTop);
+     ctx.moveTo(x0,yBot);ctx.lineTo(x0+w,yBot);ctx.stroke();ctx.setLineDash([])};
+    vis.forEach((b,i)=>{const h=nyHour(b.time);
+     const z=p.kz.sessions.find(k=>k.show&&inSession(h,k))?.id||'';
+     const gap=i>0&&b.time-vis[i-1].time>(resSeconds(p.res)||60)*2000;
+     if(z!==cur||gap){flush(i);cur=z;from=i}});flush(vis.length)}
    // grid + axes
    ctx.font='11px system-ui';
    for(let i=0;i<=6;i++){const price=lo+(hi-lo)*i/6,yy=y(price);
@@ -74,14 +89,17 @@ export default function ChartCanvas(p:Props){
     ctx.fillStyle=c.muted;ctx.textAlign='center';ctx.fillText(fmtTime(b.time,p.res),xx,H-8)});
    ctx.strokeStyle=c.border;ctx.beginPath();ctx.moveTo(plotW,0);ctx.lineTo(plotW,H);ctx.stroke();
    ctx.beginPath();ctx.moveTo(0,plotH);ctx.lineTo(W,plotH);ctx.stroke();
-   // ICT zones on top of grid, behind candles labels later
-   if(p.ind.ict)for(const z of ictZones(p.bars)){if(z.to<start||z.from>end)continue;
-    ctx.fillStyle=z.bull?'rgba(38,198,218,0.13)':'rgba(233,30,99,0.13)';
-    ctx.fillRect(x(Math.max(z.from,start))-step/2,y(z.top),step*(Math.min(z.to,end)-Math.max(z.from,start)+1),y(z.bottom)-y(z.top));
-    ctx.strokeStyle=z.bull?'rgba(38,198,218,0.6)':'rgba(233,30,99,0.6)';
-    ctx.strokeRect(x(Math.max(z.from,start))-step/2,y(z.top),step*(Math.min(z.to,end)-Math.max(z.from,start)+1),y(z.bottom)-y(z.top));
-    ctx.fillStyle=z.bull?c.up:c.down;ctx.textAlign='left';ctx.font='10px system-ui';
-    ctx.fillText(z.label,x(Math.max(z.from,start))-step/2+3,y(z.top)+11)}
+   // ICT zones with saved per-zone styles
+   if(p.ind.ict)for(const z of ictZones(p.bars,p.ict.extend,p.ict.max)){
+    if(z.to<start||z.from>end)continue;
+    const st=p.ict.zones.find(v=>v.label===z.label);if(!st||!st.show)continue;
+    const x0=x(Math.max(z.from,start))-step/2;
+    const w=step*(Math.min(z.to,end)-Math.max(z.from,start)+1);
+    ctx.fillStyle=hexA(st.bg,st.bgOpacity);ctx.fillRect(x0,y(z.top),w,y(z.bottom)-y(z.top));
+    if(st.outlineOpacity>0){ctx.strokeStyle=hexA(st.outline,st.outlineOpacity);
+     ctx.strokeRect(x0,y(z.top),w,y(z.bottom)-y(z.top))}
+    if(p.ict.labels){ctx.fillStyle=hexA(st.textColor,st.textOpacity);ctx.textAlign='left';
+     ctx.font='bold '+st.textSize+'px system-ui';ctx.fillText(z.label,x0+3,y(z.top)+st.textSize+2)}}
    // candles bot colours
    if(p.kind==='line'){ctx.strokeStyle=c.up;ctx.lineWidth=1.6;ctx.beginPath();
     vis.forEach((b,i)=>{const xx=x(start+i),yy=y(b.close);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)});ctx.stroke()}
@@ -100,6 +118,16 @@ export default function ChartCanvas(p:Props){
     ctx.font='10px system-ui';ctx.textAlign='center';
     for(const s of sw){ctx.fillStyle=s.high?c.down:c.up;
      ctx.fillText(s.label,x(s.idx),y(s.price)+(s.high?-6:14))}}
+   // full-height killzone headings: session name at the top of its column, in the
+   // session colour on a soft pill so it stays readable over grid and candles
+   for(const h of kzHeadings){ctx.font='bold 11px system-ui';
+    const tw=ctx.measureText(h.name).width,pw=tw+14,ph=18;
+    const cx=Math.min(Math.max(h.x0+h.w/2,pw/2+2),plotW-pw/2-2),px0=cx-pw/2,py0=30;
+    ctx.fillStyle=hexA(c.bg,78);
+    ctx.beginPath();ctx.roundRect(px0,py0,pw,ph,9);ctx.fill();
+    ctx.strokeStyle=hexA(h.color,55);ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle=hexA(h.color,95);ctx.textAlign='center';
+    ctx.fillText(h.name,cx,py0+13)}
    // drawings (all tools)
    const resMs=(resSeconds(p.res)||0)*1000;
    const px=(pt:Pt)=>{if(resMs&&vis.length){
@@ -286,7 +314,7 @@ export default function ChartCanvas(p:Props){
    const need=TOOL_POINTS[p.tool]||2;
    const pts=[...draft,at.pt];
    if(pts.length<need){setDraft(pts);return}
-   const text=p.tool==='text'?(prompt('Text likho')||'Text'):undefined;
+   const text=p.tool==='text'?(prompt('Enter text')||'Text'):undefined;
    p.onDraw({id:Date.now()+'',tool:p.tool as Drawing['tool'],a:pts[0],
     b:pts[1]||pts[0],c:pts[2],text});
    setDraft([])}}
