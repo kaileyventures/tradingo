@@ -3,6 +3,7 @@
 ## 2026-12-28
 
 ### Fixed
+- Cursor and crosshair no longer both stay highlighted, only the active one; Gann box crash fixed, missing useRef import in drawing overlay.
 - All flyout menus stay above the chart bottom borderline and never cross into the bottom panel: chart area clips overflow, drawing bar, tool rail, emoji, context and top bar menus clamp or flip upward at that line.
 - Drawing bar dropdowns open upward when the bar is near the bottom so they stay on screen, with rounded corners.
 - Tool flyouts open downward from the clicked rail icon, shifting up only when there is no space below; selected drawing gets a draggable floating toolbar with template, colour, fill, text, width, line style, settings, clone, lock, delete and more.
@@ -54,3 +55,5 @@
 ### In progress
 - tradingo.eu.org domain applied, approval pending.
 - README screenshot waiting on a real phone screenshot.
+
+- Official logo in chart, top bar and favicon

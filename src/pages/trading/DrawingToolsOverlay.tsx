@@ -20,7 +20,7 @@ import {
   Type,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useDragOffset } from "../../hooks/useDragOffset.ts";
 import { FIB_EXT_LEVELS, FIB_LEVELS } from "../../lib/chart-plugins/drawing-tools/resolve.ts";
 import { chartBottom, cn } from "../../lib/utils.ts";

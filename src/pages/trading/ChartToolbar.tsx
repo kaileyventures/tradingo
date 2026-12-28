@@ -155,6 +155,7 @@ export function ChartToolbar({
 
   return (
     <div className="flex h-10 items-center gap-1 px-2 border-b border-border bg-card text-[13px] shrink-0 overflow-x-auto md:overflow-visible flex-nowrap no-scrollbar">
+      <img src="/logo.svg" alt="Tradingo" className="h-6 w-6 shrink-0 rounded" />
       {/* Symbol Selector — TradingView style */}
       <div className="relative shrink-0">
         <button

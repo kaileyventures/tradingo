@@ -204,6 +204,7 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
   onToggleStayInDrawingMode?: () => void;
 }) {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [pointerMode, setPointerMode] = useState<"crosshair" | "cursor">("crosshair");
   const [emojiTab, setEmojiTab] = useState<"Emojis"|"Stickers"|"Icons">("Emojis");
   const [hidden, setHidden] = useState(() => localStorage.getItem("tradingo:toolbar-hidden") === "1");
   const setToolbarHidden = (v: boolean) => { setHidden(v); try { localStorage.setItem("tradingo:toolbar-hidden", v ? "1" : "0"); } catch { /* ignore */ } };
@@ -321,10 +322,10 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
       )}
       <div ref={ref}
         className="relative z-20 flex h-full min-h-0 w-[52px] shrink-0 flex-col items-center gap-0 overflow-visible border-r border-border bg-card py-0.5">
-        <RailButton icon={Crosshair} title="Crosshair" active={drawingTool === "none"}
-          onClick={() => { onDrawingTool("none"); setOpenGroup(null); }} />
-        <RailButton icon={MousePointer2} title="Cursor" active={drawingTool === "none"}
-          onClick={() => { onDrawingTool("none"); setOpenGroup(null); }} />
+        <RailButton icon={Crosshair} title="Crosshair" active={drawingTool === "none" && pointerMode === "crosshair"}
+          onClick={() => { setPointerMode("crosshair"); onDrawingTool("none"); setOpenGroup(null); }} />
+        <RailButton icon={MousePointer2} title="Cursor" active={drawingTool === "none" && pointerMode === "cursor"}
+          onClick={() => { setPointerMode("cursor"); onDrawingTool("none"); setOpenGroup(null); }} />
         {GROUPS.map((g) => (
           <RailGroup key={g.id} group={g} activeTool={drawingTool} open={openGroup === g.id}
             onToggle={() => setOpenGroup((o) => (o === g.id ? null : g.id))}
