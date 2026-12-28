@@ -196,14 +196,15 @@ function fibLevelsFor(d: DrawingLine): readonly number[] {
 function resolveFibLevels(d: DrawingLine, series: AnySeries): ResolvedFibLevel[] {
   if (d.price2 == null) return [];
   const formatter = series.priceFormatter();
-  return fibLevelsFor(d).map((level, i) => {
+  return fibLevelsFor(d).flatMap((level, i) => {
+    if (d.fibHiddenLevels?.includes(i)) return [];
     const price = d.price2! + (d.price - d.price2!) * level;
-    return {
+    return [{
       level,
       price,
       y: series.priceToCoordinate(price),
-      color: FIB_COLORS[i] ?? "#2196F3",
+      color: d.fibLevelColors?.[i] ?? FIB_COLORS[i] ?? "#2196F3",
       label: `${level} (${formatter.format(price)})`,
-    };
+    }];
   });
 }

@@ -304,7 +304,7 @@ export function vwap(candles: CandleData[]): IndicatorPoint[] {
 }
 
 // ── Indicator Registry (for UI) ──────────────────────────────
-export type IndicatorType = "SMA" | "EMA" | "RSI" | "MACD" | "BOLL" | "ATR" | "STOCH" | "VWAP";
+export type IndicatorType = "VOLUME" | "SMA" | "EMA" | "RSI" | "MACD" | "BOLL" | "ATR" | "STOCH" | "VWAP";
 
 export type IndicatorPane = "overlay" | "below";
 
@@ -317,6 +317,7 @@ export interface IndicatorConfig {
 }
 
 export const INDICATOR_REGISTRY: IndicatorConfig[] = [
+  { type: "VOLUME", label: "Volume", pane: "below", defaultParams: {}, color: "#787b86" },
   {
     type: "SMA",
     label: "Simple Moving Average",

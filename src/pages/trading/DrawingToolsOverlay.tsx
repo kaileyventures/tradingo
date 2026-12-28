@@ -20,9 +20,9 @@ import {
   Type,
   X,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDragOffset } from "../../hooks/useDragOffset.ts";
-import { FIB_EXT_LEVELS, FIB_LEVELS } from "../../lib/chart-plugins/drawing-tools/resolve.ts";
+import { FIB_COLORS, FIB_EXT_LEVELS, FIB_LEVELS } from "../../lib/chart-plugins/drawing-tools/resolve.ts";
 import { chartBottom, cn } from "../../lib/utils.ts";
 import {
   DRAWING_COLORS,
@@ -169,10 +169,23 @@ export function DrawingFloatingToolbar({
   onOpenSettings,
 }: DrawingToolbarProps) {
   const patch = (p: Partial<DrawingLine>) => onUpdate({ ...drawing, ...p });
-  const drag = useDragOffset();
+  const drag = useDragOffset("tradingo:drawing-bar-pos");
+  const [tab, setTab] = useState<"style" | "coords" | "vis">("style");
   const [panel, setPanel] = useState<string | null>(null);
   const [popUp, setPopUp] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const r = barRef.current?.getBoundingClientRect();
+    const area = document.querySelector("[data-chart-area]")?.getBoundingClientRect();
+    if (!r || !area) return;
+    let { x, y } = drag.offset;
+    if (r.bottom > area.bottom - 40) y -= r.bottom - (area.bottom - 40);
+    if (r.top < area.top + 4) y += area.top + 4 - r.top;
+    if (r.left < area.left + 4) x += area.left + 4 - r.left;
+    if (r.right > area.right - 4) x -= r.right - (area.right - 4);
+    if (x !== drag.offset.x || y !== drag.offset.y) drag.setOffset({ x, y });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const toggle = (name: string) => {
     const r = barRef.current?.getBoundingClientRect();
     if (r) setPopUp(chartBottom() - r.bottom < 240);
@@ -183,7 +196,7 @@ export function DrawingFloatingToolbar({
   const pop = cn("absolute left-1/2 z-30 -translate-x-1/2 rounded-lg border border-border bg-[#1e222d] p-2 shadow-xl",
     popUp ? "bottom-full mb-1" : "top-full mt-1");
   return (
-    <div className="absolute left-1/2 top-2 z-20 -translate-x-1/2">
+    <div className="absolute bottom-12 left-1/2 z-40 -translate-x-1/2">
       <div ref={barRef} style={drag.style}
         className="relative flex items-center gap-0.5 rounded-lg border border-white/10 bg-[#1e222d]/95 px-1.5 py-1 shadow-2xl">
         <div onPointerDown={drag.onPointerDown} title="Drag to move"
@@ -434,31 +447,33 @@ function ArrowheadToggles({
   );
 }
 
-// Comma-separated custom fibonacci levels (commits on blur).
-function FibLevelsRow({
-  drawing,
-  patch,
-}: {
-  drawing: DrawingLine;
-  patch: (p: Partial<DrawingLine>) => void;
-}) {
+// TV-style fib level rows: checkbox + value + colour per level.
+function FibLevelsRow({ drawing, patch }: { drawing: DrawingLine; patch: (p: Partial<DrawingLine>) => void }) {
   const defaults = drawing.type === "fibextension" ? FIB_EXT_LEVELS : FIB_LEVELS;
-  const current = drawing.fibLevels ?? [...defaults];
+  const levels = drawing.fibLevels ?? [...defaults];
+  const hidden = drawing.fibHiddenLevels ?? [];
+  const colors = drawing.fibLevelColors ?? [];
+  const setLevel = (i: number, v: number) => { const n=[...levels]; n[i]=v; patch({ fibLevels: n }); };
   return (
-    <SettingsRow label="Levels">
-      <input
-        type="text"
-        defaultValue={current.join(", ")}
-        onBlur={(e) => {
-          const levels = e.target.value
-            .split(",")
-            .map((s) => Number.parseFloat(s.trim()))
-            .filter((n) => Number.isFinite(n));
-          if (levels.length > 0) patch({ fibLevels: levels });
-        }}
-        className="bg-secondary text-xs rounded px-1.5 py-1 border border-border w-36"
-      />
-    </SettingsRow>
+    <div className="space-y-1">
+      <div className="text-xs text-muted-foreground">Levels</div>
+      <div className="max-h-44 space-y-1 overflow-y-auto pr-1">
+        {levels.map((lvl, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <input type="checkbox" checked={!hidden.includes(i)} title="Show level"
+              onChange={(e) => patch({ fibHiddenLevels: e.target.checked ? hidden.filter((x) => x !== i) : [...hidden, i] })} />
+            <input type="number" step="any" defaultValue={lvl} key={`${i}-${lvl}`}
+              onBlur={(e) => { const v=Number.parseFloat(e.target.value); if (Number.isFinite(v)) setLevel(i, v); }}
+              className="w-20 rounded border border-border bg-secondary px-1.5 py-1 text-xs" />
+            <input type="color" value={colors[i] ?? FIB_COLORS[i] ?? "#2196F3"} title="Level colour"
+              onChange={(e) => { const n=[...colors]; n[i]=e.target.value; patch({ fibLevelColors: n }); }}
+              className="h-6 w-9 cursor-pointer rounded border border-border bg-transparent p-0.5" />
+          </div>
+        ))}
+      </div>
+      <button type="button" className="rounded bg-secondary px-2 py-1 text-xs hover:bg-secondary/70"
+        onClick={() => patch({ fibLevels: [...levels, 0] })}>Add level</button>
+    </div>
   );
 }
 
@@ -684,7 +699,7 @@ function LineStyleSection({
           onPick={(lineStyle) => patch({ lineStyle })}
         />
       </SettingsRow>
-      {drawing.type === "trendline" && <ExtendToggles drawing={drawing} patch={patch} />}
+      {(drawing.type === "trendline" || drawing.type === "fibonacci" || drawing.type === "fibextension") && <ExtendToggles drawing={drawing} patch={patch} />}
       {(drawing.type === "trendline" || drawing.type === "arrow") && (
         <ArrowheadToggles drawing={drawing} patch={patch} />
       )}
@@ -759,13 +774,14 @@ export function DrawingSettingsDialog({
 }: DrawingSettingsProps) {
   const patch = (p: Partial<DrawingLine>) => onUpdate({ ...drawing, ...p });
   const drag = useDragOffset();
+  const [tab, setTab] = useState<"style" | "coords" | "vis">("style");
   const isText = drawing.type === "text";
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/40">
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/40">
       <div
         className={cn(
           "rounded-lg bg-card border border-border shadow-2xl p-3 space-y-3",
-          isText ? "w-80" : "w-64",
+          isText ? "w-80" : "w-72",
         )}
         style={drag.style}
       >
@@ -786,15 +802,15 @@ export function DrawingSettingsDialog({
           </button>
         </div>
 
-        {isText ? (
-          <TextSettings drawing={drawing} patch={patch} />
-        ) : (
-          <LineStyleSection drawing={drawing} patch={patch} />
-        )}
-
-        <div className="pt-1 border-t border-border/60" />
-        <CoordinateInputs drawing={drawing} patch={patch} />
-
+        <div className="flex gap-1 border-b border-border/60 pb-1">
+          {([["style","Style"],["coords","Coordinates"],["vis","Visibility"]] as const).map(([k,label]) => (
+            <button key={k} type="button" onClick={() => setTab(k)}
+              className={cn("rounded px-2 py-1 text-xs", tab===k ? "bg-primary/20 text-primary" : "text-muted-foreground hover:bg-secondary")}>{label}</button>
+          ))}
+        </div>
+        {tab === "style" && (isText ? <TextSettings drawing={drawing} patch={patch} /> : <LineStyleSection drawing={drawing} patch={patch} />)}
+        {tab === "coords" && <CoordinateInputs drawing={drawing} patch={patch} />}
+        {tab === "vis" && (
         <SettingsRow label="Visibility">
           <select
             value={drawing.visibility === "tf" ? "tf" : "all"}
@@ -811,6 +827,7 @@ export function DrawingSettingsDialog({
             <option value="tf">Only {drawing.createdTf ?? currentTf}</option>
           </select>
         </SettingsRow>
+        )}
 
         <StyleTools drawing={drawing} patch={patch} />
 

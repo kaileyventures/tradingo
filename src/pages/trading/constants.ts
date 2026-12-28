@@ -217,6 +217,10 @@ export interface DrawingLine {
   textBorderColor?: string;
   /** Custom fibonacci levels (fractions); defaults applied when absent. */
   fibLevels?: number[];
+  /** Indices of fib levels hidden via settings checkboxes. */
+  fibHiddenLevels?: number[];
+  /** Per-level fib colours, parallel to fibLevels. */
+  fibLevelColors?: string[];
   // ── Position tool (long/short risk-reward) ──
   side?: "long" | "short";
   /** Stop-loss price (position tool). */

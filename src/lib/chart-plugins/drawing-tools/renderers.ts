@@ -568,8 +568,8 @@ function drawRectHandles(
 
 function renderFibonacci(scope: BitmapCoordinatesRenderingScope, e: ResolvedEntry): void {
   if (e.x1 === null || e.x2 === null || !e.fibLevels || e.fibLevels.length === 0) return;
-  const xA = Math.round(Math.min(e.x1, e.x2) * scope.horizontalPixelRatio);
-  const xB = Math.round(Math.max(e.x1, e.x2) * scope.horizontalPixelRatio);
+  const xA = e.d.extendLeft ? 0 : Math.round(Math.min(e.x1, e.x2) * scope.horizontalPixelRatio);
+  const xB = e.d.extendRight ? scope.bitmapSize.width : Math.round(Math.max(e.x1, e.x2) * scope.horizontalPixelRatio);
   renderFibBands(scope, e.fibLevels, xA, xB);
   for (const lvl of e.fibLevels) renderFibLevel(scope, lvl, xA, xB);
   renderFibConnector(scope, e);

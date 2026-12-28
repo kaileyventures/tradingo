@@ -15,7 +15,7 @@ import {
   type SeriesMarker,
   type Time,
 } from "lightweight-charts";
-import { Clock, ListTree } from "lucide-react";
+import { Clock, Eye, EyeOff, ListTree, Settings2, X } from "lucide-react";
 import {
   type Dispatch,
   type MouseEvent as ReactMouseEvent,
@@ -38,7 +38,7 @@ import { CrosshairHighlightPrimitive } from "../../lib/chart-plugins/highlight-b
 import { SessionBreaks } from "../../lib/chart-plugins/session-breaks/session-breaks.ts";
 import { SessionHighlighting } from "../../lib/chart-plugins/session-highlighting/session-highlighting.ts";
 import { TooltipPrimitive } from "../../lib/chart-plugins/tooltip/tooltip.ts";
-import type { IndicatorType } from "../../lib/indicators.ts";
+import { INDICATOR_REGISTRY, type IndicatorType } from "../../lib/indicators.ts";
 import { cn } from "../../lib/utils.ts";
 import { api } from "../../services/api.ts";
 import { queryKeys } from "../../services/queries.ts";
@@ -210,6 +210,8 @@ export interface ChartPanelProps {
   timeframe: Timeframe;
   isDark: boolean;
   activeIndicators: IndicatorType[];
+  onToggleIndicator?: (t: IndicatorType) => void;
+  onOpenIndicators?: () => void;
   drawingTool: DrawingTool;
   drawings: DrawingLine[];
   onAddDrawing: (d: DrawingLine) => void;
@@ -1088,6 +1090,8 @@ export function ChartPanel({
   timeframe,
   isDark,
   activeIndicators,
+  onToggleIndicator,
+  onOpenIndicators,
   drawingTool,
   drawings,
   onAddDrawing,
@@ -1422,7 +1426,12 @@ export function ChartPanel({
     [onAddDrawing, pipDigits, timeframe, selectedSymbol],
   );
 
-  useIndicators(chartRef, candleSeriesRef, chartData, activeIndicators, isDark);
+  const [hiddenInds, setHiddenInds] = useState<IndicatorType[]>([]);
+  const shownInds = activeIndicators.filter((t) => !hiddenInds.includes(t));
+  useEffect(() => {
+    volumeSeriesRef.current?.applyOptions({ visible: shownInds.includes("VOLUME") });
+  }, [shownInds.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  useIndicators(chartRef, candleSeriesRef, chartData, shownInds, isDark);
 
   // ── Replay trade event markers ─────────────────────────────
   useEffect(() => {
@@ -2000,6 +2009,27 @@ export function ChartPanel({
         showOhlcLegend={chartPrefs.showOhlcLegend}
         showCountdown={chartPrefs.showCountdown}
       />
+      {activeIndicators.length > 0 && (
+        <div className="absolute left-3 top-12 z-30 space-y-0.5">
+          {activeIndicators.map((type) => {
+            const cfg = INDICATOR_REGISTRY.find((r) => r.type === type);
+            const hid = hiddenInds.includes(type);
+            return (
+              <div key={type} className="group flex items-center gap-1.5 rounded bg-[#1e222d]/90 px-1.5 py-0.5 text-[11px]">
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: cfg?.color }} />
+                <span className={hid ? "text-muted-foreground line-through" : ""}>{cfg?.label ?? type}</span>
+                <button type="button" title={hid ? "Show" : "Hide"} className="text-muted-foreground hover:text-foreground"
+                  onClick={() => setHiddenInds((h) => hid ? h.filter((x) => x !== type) : [...h, type])}>
+                  {hid ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}</button>
+                <button type="button" title="Settings" className="text-muted-foreground hover:text-foreground" onClick={onOpenIndicators}>
+                  <Settings2 className="h-3 w-3" /></button>
+                <button type="button" title="Remove" className="text-muted-foreground hover:text-[#f6465d]"
+                  onClick={() => onToggleIndicator?.(type)}><X className="h-3 w-3" /></button>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Drag-to-edit tooltip */}
       {dragPrice && (

@@ -218,6 +218,8 @@ export function TradingPage() {
               timeframe={replayCandles ? "1m" : timeframe}
               isDark={isDark}
               activeIndicators={activeIndicators}
+              onToggleIndicator={toggleIndicator}
+              onOpenIndicators={() => setShowIndicatorMenu(true)}
               drawingTool={drawingTool}
               drawings={drawings}
               onAddDrawing={addDrawing}

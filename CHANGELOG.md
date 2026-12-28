@@ -3,6 +3,8 @@
 ## 2026-12-28
 
 ### Fixed
+- Drawing floating bar defaults at bottom above footer instead of top, remembers last dragged position across drawings and refresh, saved position clamped inside chart.
+- Flying favourite and drawing menus never go behind footer bar, drag clamps above chart bottom borderline, menus on top layer.
 - Official logo transparent background in chart, favicon, README and PWA icons, thin dark edge so white mark stays visible on light and dark.
 - Favourite bar clamped above price/time borderline, never hides under collapsed bottom bar, drag and resize both clamp inside chart.
 - Cursor and crosshair no longer both stay highlighted, only the active one; Gann box crash fixed, missing useRef import in drawing overlay.
@@ -13,6 +15,8 @@
 - Real data only: demo seeded bars no longer mix with live quotes (fake BTC drop line), crypto history retries real exchanges, forex/indices OANDA only, quote polling sequential so ADAUSD price shows.
 
 ### Added
+- Drawing settings TradingView style tabs Style/Coordinates/Visibility, Fib level rows with checkbox, editable value and colour per level, add level, extend left/right.
+- Indicators add/remove from top menu with Add/Remove labels including Volume, indicator legend on chart with eye hide/show, settings and X remove for each, Volume removable.
 - All timeframes seconds to years in grouped dropdown (1s-12M), quick row stays clean; direct exchange bars where available, real base bars aggregated for 5s/15s/30s/45m/3h/3M/6M/12M, OANDA seconds honestly empty. Official logo PWA icons regenerated, top bar clean solid dark.
 - Favourite bar smooth pointer drag like an app, item follows cursor and others shift animated, solid bar colour; News moved to right sidebar tab with real calendar events, floating News box over chart removed; AUTO button bottom right auto fits price scale to visible candles.
 - Favourite bar items can be dragged to reorder, order saved; bar corners small 8px radius instead of full pill.

@@ -128,7 +128,7 @@ export function TerminalProvider({ children }: { children: ReactNode }) {
 
   // ── Chart configuration
   const chartPrefs = useChartPreferences();
-  const [activeIndicators, setActiveIndicators] = useState<IndicatorType[]>([]);
+  const [activeIndicators, setActiveIndicators] = useState<IndicatorType[]>(["VOLUME"]);
   const toggleIndicator = useCallback((type: IndicatorType) => {
     setActiveIndicators((prev) =>
       prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type],

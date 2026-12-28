@@ -318,7 +318,7 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
     <>
       {favMetas.length > 0 && (
         <div ref={favRef} style={favDrag.style}
-          className={cn("absolute bottom-10 left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-[8px] border border-white/10 bg-[#1e222d] p-1 shadow-2xl",
+          className={cn("absolute bottom-10 left-1/2 z-40 flex -translate-x-1/2 items-center gap-0.5 rounded-[8px] border border-white/10 bg-[#1e222d] p-1 shadow-2xl",
             favVertical && "flex-col")}>
           <div onPointerDown={favDrag.onPointerDown}
             onDoubleClick={() => { const v = !favVertical; setFavVertical(v); try { localStorage.setItem("tradingo:fav-vertical", v ? "1" : "0"); } catch { /* ignore */ } }}

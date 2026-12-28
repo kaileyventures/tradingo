@@ -337,7 +337,7 @@ export function ChartToolbar({
 
       {/* Indicators */}
       {
-        <div className="relative hidden md:block">
+        <div className="relative">
           <button
             onClick={onToggleIndicatorMenu}
             className={cn(
@@ -372,7 +372,9 @@ export function ChartToolbar({
                     style={{ backgroundColor: ind.color }}
                   />
                   <span className="flex-1">{ind.label}</span>
-                  <span className="text-[10px] text-muted-foreground">{ind.pane}</span>
+                  {activeIndicators.includes(ind.type)
+                    ? <span className="text-[10px] text-[#f6465d]" title="Remove">✕ Remove</span>
+                    : <span className="text-[10px] text-muted-foreground">+ Add</span>}
                 </button>
               ))}
             </div>
