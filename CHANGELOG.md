@@ -3,6 +3,8 @@
 ## 2026-12-28
 
 ### Added
+- TradingView style top bar, double click chart opens settings to customise colours, grid, watermark, last price line.
+- Right sidebar opens as a full panel, AUTO scale and TradingView style bottom bar options.
 - All TradingView drawing tools: lines, channels, fib, gann, patterns, cycles, shapes, notes.
 - Drawing finishes back to cursor, click a drawing to select and Delete removes it, favourites bar TradingView style icons.
 - Chart pan and zoom like TradingView: smooth drag, cursor-anchored wheel zoom, price and time axis drag, right margin, snapped crosshair with time label. Volume and MACD indicators.
