@@ -85,13 +85,12 @@ button:disabled{opacity:.35;cursor:default}
 .app.light .favbar{background:rgba(245,247,245,.96);border-color:#dce6e0}
 .favbar button{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:#b2b5be}.favbar button:hover{background:#1e263d;color:#fff}
 .favbar button.on{background:#2962ff;color:#fff}.grip{color:#98a3b3;cursor:grab}
-.rightrail{width:48px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;
+.rightrail{width:48px;display:flex;flex-direction:row;gap:0;padding:0;
  background:#171d2e;border-left:1px solid #252e47;position:relative;z-index:40}
 .app.light .rightrail{background:#f5f7f5;border-color:#dce6e0}
-.rightrail>button{width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:#98a3b3}
-.rightrail>button.on{background:#1e263d;color:#26c6da}
-.railpop{position:absolute;right:52px;top:8px;width:240px;background:#171d2e;border:1px solid #252e47;
- border-radius:12px;padding:10px;box-shadow:0 14px 36px rgba(0,0,0,.45)}
+.railicons{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 5px}.railicons>button{width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:#98a3b3}
+.railicons>button.on{background:#1e263d;color:#26c6da}
+.rightrail.open{width:288px}.railpop{flex:1;min-width:0;height:100%;overflow-y:auto;background:inherit;border-left:1px solid #252e47;padding:12px}
 .app.light .railpop{background:#fff;border-color:#dce6e0}
 .railpop h3,.settingspop h3{margin:2px 4px 10px;font-size:14px}
 .railpop>button{display:block;width:100%;text-align:left;padding:9px;border-radius:8px}
