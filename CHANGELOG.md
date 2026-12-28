@@ -3,6 +3,7 @@
 ## 2026-12-28
 
 ### Fixed
+- Drawing bar dropdowns open upward when the bar is near the bottom so they stay on screen, with rounded corners.
 - Tool flyouts open downward from the clicked rail icon, shifting up only when there is no space below; selected drawing gets a draggable floating toolbar with template, colour, fill, text, width, line style, settings, clone, lock, delete and more.
 - Drawing tool flyouts for lower rail groups now open upward so every tool shows on screen, rail buttons compact so bottom actions fit, favourite pill bar stays inside chart panel. All 88 tools audited for create/render/hit paths.
 - Real data only: demo seeded bars no longer mix with live quotes (fake BTC drop line), crypto history retries real exchanges, forex/indices OANDA only, quote polling sequential so ADAUSD price shows.
