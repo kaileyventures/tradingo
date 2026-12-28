@@ -3,6 +3,7 @@
 ## 2026-12-28
 
 ### Added
+- Drawing finishes back to cursor, click a drawing to select and Delete removes it, favourites bar TradingView style icons.
 - Chart pan and zoom like TradingView: smooth drag, cursor-anchored wheel zoom, price and time axis drag, right margin, snapped crosshair with time label. Volume and MACD indicators.
 - BOS-OB indicator, BOS and CHoCH breaks with OB and BB zones, same as Pepe Lord bot.
 - Tradingo live at https://tradingo.pages.dev, Cloudflare Pages auto-deploy from `main`.

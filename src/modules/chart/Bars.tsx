@@ -151,7 +151,7 @@ export function FavouritesBar({favs,tool,onTool}:{favs:Tool[];tool:Tool;onTool:(
    onDragOver={e=>e.preventDefault()}
    onDrop={e=>{const from=e.dataTransfer.getData('text/plain')as Tool;
     const next=order.filter(x=>x!==from);next.splice(next.indexOf(t),0,from);setOrder(next)}}
-   onClick={()=>onTool(t)}><ToolIcon name={t}/></button>)}
+   onClick={()=>onTool(t)}><ToolIcon name={t} size={22}/></button>)}
  </div>}
 const RANGES:[string,number][]=[['1D',40],['5D',90],['1M',160],['3M',240],['6M',320],['YTD',360],['1Y',420],['All',500]];
 export function BottomBar({log,onLog,onAuto,onSpan,source,sample}:
