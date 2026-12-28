@@ -88,7 +88,7 @@ export function buildKlineUrl(request: CandleRequest): string | null {
 
   const params = new URLSearchParams({ symbol: pair, interval: request.timeframe });
   // Binance caps at 1000 bars per call.
-  params.set("limit", String(Math.min(1000, Math.max(1, Math.floor(request.limit ?? 500)))));
+  params.set("limit", String(Math.min(1000, Math.max(1, Math.floor(request.limit ?? 1000)))));
   if (request.fromMs != null) params.set("startTime", String(Math.floor(request.fromMs)));
   // `toMs` is exclusive in the OpenCharts contract but Binance's `endTime` is
   // inclusive, so the boundary bar would come back twice while the chart pages
