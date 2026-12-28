@@ -1985,7 +1985,7 @@ export function ChartPanel({
   ]);
 
   return (
-    <div className="flex w-full h-full">
+    <div className="relative flex w-full h-full min-h-0">
       {/* Left drawing toolbar, docked in the page layout */}
       <DrawingToolRail drawingTool={drawingTool} onDrawingTool={(t) => onDrawingToolSelect?.(t)} magnetMode={magnetMode} onCycleMagnet={onCycleMagnet} drawings={drawings} onUpdateDrawing={onUpdateDrawing} onClearDrawings={onClearDrawings} stayInDrawingMode={stayInDrawingMode} onToggleStayInDrawingMode={onToggleStayInDrawingMode} />
       <div className="relative flex-1 min-w-0 h-full">
