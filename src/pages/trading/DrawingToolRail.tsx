@@ -1,5 +1,5 @@
 import { Activity, Flag, Image, Lightbulb, Pencil, Smile, Table, AlignJustify, AlignStartHorizontal, ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpRight, AudioWaveform, Brush, ChartLine, Circle, Clock, Crosshair, Equal, Expand, Eye, EyeOff, Fan, GitFork, Grid3x3, GripVertical, Highlighter, Info, Layers, Layers3, Lock, Magnet, MessageSquare, Minus, Mountain, MousePointer2, MoveHorizontal, MoveRight, MoveUpRight, MoveVertical, Pin, Rainbow, Repeat, Route, Rows3, Ruler, Shell, Slice, Spline, Square, SquareDashed, Star, StickyNote, Tag, Trash2, TrendingUp, Triangle, Type, Unlock, Waves, Waypoints, type LucideIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useDragOffset } from "../../hooks/useDragOffset.ts";
 import { cn } from "../../lib/utils.ts";
 import type { DrawingLine, DrawingTool, MagnetMode } from "./constants.ts";
@@ -138,8 +138,28 @@ function RailButton({ icon: Icon, title, active, onClick }: {
   );
 }
 
-function RailGroup({ group, activeTool, open, onToggle, onSelect, favs, onFav, alignBottom = false }: {
-  group: ToolGroup; activeTool: DrawingTool; open: boolean; onToggle: () => void; alignBottom?: boolean;
+// Flyout opens downward from the clicked icon; shifts up only if it would
+// run past the bottom of the viewport (no space below).
+function ClampFlyout({ className, children }: { className: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const overflow = r.bottom - (window.innerHeight - 8);
+    if (overflow > 0) setShift(-Math.min(overflow, Math.max(0, r.top - 8)));
+  }, []);
+  return (
+    <div ref={ref} style={shift ? { transform: `translateY(${shift}px)` } : undefined}
+      className={cn("absolute left-full top-0 z-50 ml-1 max-h-[calc(100vh-16px)] overflow-y-auto rounded-md border border-border bg-[#1e222d] shadow-xl", className)}>
+      {children}
+    </div>
+  );
+}
+
+function RailGroup({ group, activeTool, open, onToggle, onSelect, favs, onFav }: {
+  group: ToolGroup; activeTool: DrawingTool; open: boolean; onToggle: () => void;
   onSelect: (t: DrawingTool) => void; favs: DrawingTool[]; onFav: (t: DrawingTool) => void;
 }) {
   const activeMeta = group.sections.flatMap((x) => x.tools).find((t) => t.tool === activeTool);
@@ -149,7 +169,7 @@ function RailGroup({ group, activeTool, open, onToggle, onSelect, favs, onFav, a
       <RailButton icon={Icon} title={group.label} active={Boolean(activeMeta)} onClick={onToggle} />
       <span className="pointer-events-none absolute bottom-1 right-0.5 h-0 w-0 border-b-4 border-l-4 border-b-muted-foreground/60 border-l-transparent" />
       {open && (
-        <div className={cn("absolute left-full z-50 ml-1 max-h-[90vh] min-w-[260px] overflow-y-auto rounded-md border border-border bg-[#1e222d] py-1 shadow-xl", alignBottom ? "bottom-0" : "top-0")}>
+        <ClampFlyout className="min-w-[260px] py-1">
           {group.sections.map((sec) => (
             <div key={sec.label} className="border-b border-border/40 py-1 last:border-0">
               <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{sec.label}</div>
@@ -166,7 +186,7 @@ function RailGroup({ group, activeTool, open, onToggle, onSelect, favs, onFav, a
               ))}
             </div>
           ))}
-        </div>
+        </ClampFlyout>
       )}
     </div>
   );
@@ -248,16 +268,16 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
           onClick={() => { onDrawingTool("none"); setOpenGroup(null); }} />
         <RailButton icon={MousePointer2} title="Cursor" active={drawingTool === "none"}
           onClick={() => { onDrawingTool("none"); setOpenGroup(null); }} />
-        {GROUPS.map((g, gi) => (
+        {GROUPS.map((g) => (
           <RailGroup key={g.id} group={g} activeTool={drawingTool} open={openGroup === g.id}
             onToggle={() => setOpenGroup((o) => (o === g.id ? null : g.id))}
-            onSelect={select} favs={favs} onFav={toggleFav} alignBottom={gi >= 3} />
+            onSelect={select} favs={favs} onFav={toggleFav} />
         ))}
         <div className="relative">
           <RailButton icon={Smile} title="Emojis, stickers, icons" active={drawingTool === "emoji"}
             onClick={() => setOpenGroup((o) => (o === "emoji" ? null : "emoji"))} />
           {openGroup === "emoji" && (
-            <div className="absolute bottom-0 left-full z-50 ml-1 w-[320px] rounded-md border border-border bg-[#1e222d] shadow-xl">
+            <ClampFlyout className="w-[320px]">
               <div className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                 {emojiTab === "Emojis" ? "Smiles & People" : emojiTab}
               </div>
@@ -275,7 +295,7 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
                     className={cn("flex-1 py-2 text-sm", emojiTab === tab ? "border-t-2 border-primary text-primary" : "text-muted-foreground hover:text-foreground")}>{tab}</button>
                 ))}
               </div>
-            </div>
+            </ClampFlyout>
           )}
         </div>
         <div className="my-0.5 w-full border-t border-border/50" />

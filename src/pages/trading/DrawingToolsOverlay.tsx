@@ -3,12 +3,21 @@ import {
   ChevronsDown,
   ChevronsUp,
   Copy,
+  CopyPlus,
+  Eye,
+  EyeOff,
   GripVertical,
+  LayoutTemplate,
   Lock,
   LockOpen,
   type LucideIcon,
+  MoreHorizontal,
+  PaintBucket,
+  Pencil,
+  Settings,
   Settings2,
   Trash2,
+  Type,
   X,
 } from "lucide-react";
 import { useState } from "react";
@@ -160,42 +169,146 @@ export function DrawingFloatingToolbar({
   onOpenSettings,
 }: DrawingToolbarProps) {
   const patch = (p: Partial<DrawingLine>) => onUpdate({ ...drawing, ...p });
+  const drag = useDragOffset();
+  const [panel, setPanel] = useState<string | null>(null);
+  const toggle = (name: string) => setPanel((o) => (o === name ? null : name));
+  const templates = getTemplates();
+  const width = drawing.width ?? 2;
+  const pop = "absolute left-1/2 top-full z-30 mt-1 -translate-x-1/2 rounded-md border border-border bg-[#1e222d] p-2 shadow-xl";
   return (
-    <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 px-2 py-1 rounded-lg bg-card border border-border shadow-xl">
-      <ColorSwatches current={drawing.color} onPick={(color) => patch({ color })} />
-      <Divider />
-      <WidthButtons current={drawing.width ?? 2} onPick={(width) => patch({ width })} />
-      <Divider />
-      <LineStyleButtons
-        current={drawing.lineStyle ?? "solid"}
-        onPick={(lineStyle) => patch({ lineStyle })}
-      />
-      <Divider />
-      <IconButton
-        title={drawing.locked ? "Unlock" : "Lock"}
-        active={drawing.locked}
-        onClick={() => patch({ locked: !drawing.locked })}
-      >
-        {drawing.locked ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
-      </IconButton>
-      {(drawing.type === "horizontal" || drawing.type === "trendline") && (
-        <IconButton
-          title={drawing.alertEnabled ? "Remove price alert" : "Add price alert"}
-          active={drawing.alertEnabled}
-          onClick={() => patch({ alertEnabled: !drawing.alertEnabled })}
-        >
-          <Bell className="h-3.5 w-3.5" />
+    <div className="absolute left-1/2 top-2 z-20 -translate-x-1/2">
+      <div style={drag.style}
+        className="relative flex items-center gap-0.5 rounded-md border border-white/10 bg-[#1e222d]/95 px-1.5 py-1 shadow-2xl">
+        <div onPointerDown={drag.onPointerDown} title="Drag to move"
+          className="flex cursor-move items-center px-0.5 text-muted-foreground/70 hover:text-foreground">
+          <GripVertical className="h-4 w-4" />
+        </div>
+        <IconButton title="Template" active={panel === "template"} onClick={() => toggle("template")}>
+          <LayoutTemplate className="h-4 w-4" />
         </IconButton>
-      )}
-      <IconButton title="Clone" onClick={onClone}>
-        <Copy className="h-3.5 w-3.5" />
-      </IconButton>
-      <IconButton title="Settings" onClick={onOpenSettings}>
-        <Settings2 className="h-3.5 w-3.5" />
-      </IconButton>
-      <IconButton title="Delete (Del)" onClick={onRemove}>
-        <Trash2 className="h-3.5 w-3.5" />
-      </IconButton>
+        <Divider />
+        <IconButton title="Line colour" active={panel === "color"} onClick={() => toggle("color")}>
+          <span className="flex flex-col items-center"><Pencil className="h-3.5 w-3.5" />
+            <span className="mt-0.5 h-[3px] w-4 rounded" style={{ backgroundColor: drawing.color }} /></span>
+        </IconButton>
+        <IconButton title="Fill colour" active={panel === "fill"} onClick={() => toggle("fill")}>
+          <span className="flex flex-col items-center"><PaintBucket className="h-3.5 w-3.5" />
+            <span className="mt-0.5 h-[3px] w-4 rounded" style={{ backgroundColor: drawing.fillColor ?? drawing.color }} /></span>
+        </IconButton>
+        <IconButton title="Text" active={panel === "text"} onClick={() => toggle("text")}>
+          <Type className="h-4 w-4" />
+        </IconButton>
+        <Divider />
+        <button type="button" title="Line width" onClick={() => toggle("width")}
+          className={cn("flex items-center gap-1.5 rounded px-1.5 py-1 text-xs hover:bg-secondary",
+            panel === "width" ? "bg-primary/15 text-primary" : "text-muted-foreground")}>
+          <span className="block w-5 rounded-full bg-current" style={{ height: width }} />{width}px
+        </button>
+        <button type="button" title="Line style" onClick={() => toggle("style")}
+          className={cn("rounded px-1.5 py-1.5 hover:bg-secondary",
+            panel === "style" ? "bg-primary/15 text-primary" : "text-muted-foreground")}>
+          <svg width="22" height="4" viewBox="0 0 22 4" aria-hidden="true">
+            <line x1="1" y1="2" x2="21" y2="2" stroke="currentColor" strokeWidth="2"
+              strokeDasharray={LINE_STYLES.find((x) => x.style === (drawing.lineStyle ?? "solid"))?.dash || undefined} />
+          </svg>
+        </button>
+        <Divider />
+        <IconButton title="Settings" onClick={onOpenSettings}><Settings className="h-4 w-4" /></IconButton>
+        <IconButton title="Clone" onClick={onClone}><CopyPlus className="h-4 w-4" /></IconButton>
+        <IconButton title={drawing.locked ? "Unlock" : "Lock"} active={drawing.locked}
+          onClick={() => patch({ locked: !drawing.locked })}>
+          {drawing.locked ? <Lock className="h-4 w-4" /> : <LockOpen className="h-4 w-4" />}
+        </IconButton>
+        <IconButton title="Delete (Del)" onClick={onRemove}><Trash2 className="h-4 w-4" /></IconButton>
+        <IconButton title="More" active={panel === "more"} onClick={() => toggle("more")}>
+          <MoreHorizontal className="h-4 w-4" />
+        </IconButton>
+
+        {panel === "template" && (
+          <div className={cn(pop, "w-44 space-y-1")}>
+            {templates.map((t) => (
+              <button key={t.name} type="button" onClick={() => { patch(t.style); setPanel(null); }}
+                className="block w-full rounded px-2 py-1 text-left text-xs hover:bg-secondary">{t.name}</button>
+            ))}
+            <button type="button" className="block w-full rounded px-2 py-1 text-left text-xs hover:bg-secondary"
+              onClick={() => { const name = window.prompt("Template name")?.trim();
+                if (name) saveTemplate(name, drawing); setPanel(null); }}>Save as template</button>
+            <button type="button" className="block w-full rounded px-2 py-1 text-left text-xs hover:bg-secondary"
+              onClick={() => { setTypeDefault(drawing.type, drawing); setPanel(null); }}>Set as default</button>
+          </div>
+        )}
+        {panel === "color" && (
+          <div className={cn(pop, "flex items-center gap-2")}>
+            <ColorSwatches current={drawing.color} onPick={(color) => patch({ color })} />
+            <input type="color" value={drawing.color} title="Custom colour"
+              onChange={(e) => patch({ color: e.target.value })}
+              className="h-6 w-8 cursor-pointer rounded border border-border bg-transparent p-0.5" />
+          </div>
+        )}
+        {panel === "fill" && (
+          <div className={cn(pop, "flex items-center gap-2")}>
+            <ColorSwatches current={drawing.fillColor ?? drawing.color}
+              onPick={(fillColor) => patch({ fillColor })} />
+            <input type="range" min={0} max={1} step={0.05} title="Fill opacity"
+              value={drawing.fillOpacity ?? 0.14} className="w-20"
+              onChange={(e) => patch({ fillOpacity: Number.parseFloat(e.target.value) })} />
+          </div>
+        )}
+        {panel === "text" && (
+          <div className={cn(pop, "w-56 space-y-2")}>
+            <input type="text" value={drawing.text ?? ""} placeholder="Text"
+              onChange={(e) => patch({ text: e.target.value })}
+              className="w-full rounded border border-border bg-secondary px-2 py-1 text-xs" />
+            <div className="flex items-center gap-1.5">
+              <select value={drawing.fontSize ?? 14} title="Font size"
+                onChange={(e) => patch({ fontSize: Number.parseInt(e.target.value, 10) })}
+                className="h-7 rounded border border-border bg-secondary px-1.5 text-xs">
+                {FONT_SIZES.map((sz) => <option key={sz} value={sz}>{sz}</option>)}
+              </select>
+              <button type="button" title="Bold" onClick={() => patch({ bold: !drawing.bold })}
+                className={cn("h-7 w-7 rounded border border-border font-bold hover:bg-secondary", drawing.bold && "bg-primary/20 text-primary")}>B</button>
+              <button type="button" title="Italic" onClick={() => patch({ italic: !drawing.italic })}
+                className={cn("h-7 w-7 rounded border border-border font-serif italic hover:bg-secondary", drawing.italic && "bg-primary/20 text-primary")}>I</button>
+            </div>
+          </div>
+        )}
+        {panel === "width" && (
+          <div className={pop}>
+            {DRAWING_WIDTHS.map((w) => (
+              <button key={w} type="button" onClick={() => { patch({ width: w }); setPanel(null); }}
+                className={cn("flex w-28 items-center gap-2 rounded px-2 py-1.5 text-xs hover:bg-secondary",
+                  width === w && "bg-primary/15 text-primary")}>
+                <span className="block w-8 rounded-full bg-current" style={{ height: w }} />{w}px
+              </button>
+            ))}
+          </div>
+        )}
+        {panel === "style" && (
+          <div className={pop}>
+            <LineStyleButtons current={drawing.lineStyle ?? "solid"}
+              onPick={(lineStyle) => { patch({ lineStyle }); setPanel(null); }} />
+          </div>
+        )}
+        {panel === "more" && (
+          <div className={cn(pop, "w-44 space-y-1")}>
+            <button type="button" onClick={() => { patch({ hidden: !drawing.hidden }); setPanel(null); }}
+              className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-xs hover:bg-secondary">
+              {drawing.hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+              {drawing.hidden ? "Show" : "Hide"}
+            </button>
+            {(drawing.type === "horizontal" || drawing.type === "trendline") && (
+              <button type="button" onClick={() => { patch({ alertEnabled: !drawing.alertEnabled }); setPanel(null); }}
+                className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-xs hover:bg-secondary">
+                <Bell className="h-3.5 w-3.5" />{drawing.alertEnabled ? "Remove alert" : "Add alert"}
+              </button>
+            )}
+            <button type="button" onClick={() => { setPanel(null); onOpenSettings(); }}
+              className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-xs hover:bg-secondary">
+              <Settings2 className="h-3.5 w-3.5" />Settings
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
