@@ -1,5 +1,5 @@
 import type{Bar}from '../feed/exchanges';
-export interface Indicators{ema:boolean;rsi:boolean;ict:boolean;killzones:boolean}
+export interface Indicators{ema:boolean;rsi:boolean;ict:boolean;killzones:boolean;bosob?:boolean}
 export function ema(bars:Bar[],n=20):(number|null)[]{const k=2/(n+1);let prev:number|null=null;
  return bars.map((b,i)=>{if(i<n-1)return null;prev=prev===null?bars.slice(0,n).reduce((s,x)=>s+x.close,0)/n:b.close*k+prev*(1-k);return prev})}
 export function rsi(bars:Bar[],n=14):(number|null)[]{const out:(number|null)[]=bars.map(()=>null);
