@@ -83,8 +83,8 @@ button:disabled{opacity:.35;cursor:default}
  background:rgba(23,29,46,.94);border:1px solid #252e47;border-radius:99px;cursor:grab;
  box-shadow:0 8px 22px rgba(0,0,0,.35)}
 .app.light .favbar{background:rgba(245,247,245,.96);border-color:#dce6e0}
-.favbar button{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:#98a3b3}
-.favbar button.on{background:#1e263d;color:#26c6da}.grip{color:#98a3b3;cursor:grab}
+.favbar button{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:#b2b5be}.favbar button:hover{background:#1e263d;color:#fff}
+.favbar button.on{background:#2962ff;color:#fff}.grip{color:#98a3b3;cursor:grab}
 .rightrail{width:48px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;
  background:#171d2e;border-left:1px solid #252e47;position:relative;z-index:40}
 .app.light .rightrail{background:#f5f7f5;border-color:#dce6e0}
