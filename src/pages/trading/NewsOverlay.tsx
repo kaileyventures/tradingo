@@ -2,6 +2,7 @@ import { useLayoutEffect, useState, type Dispatch, type RefObject, type SetState
 import { GripVertical, X } from "lucide-react";
 import { useDragOffset } from "../../hooks/useDragOffset.ts";
 import { cn } from "../../lib/utils.ts";
+import HexColorPicker from "../../components/ui/HexColorPicker.tsx";
 import type { NewsOverlayConfig } from "./constants.ts";
 import type { NewsPopupState } from "./useNewsOverlay.ts";
 
@@ -196,12 +197,9 @@ export function NewsOverlay({
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-medium">Line Color</span>
                 <div className="flex items-center gap-1.5">
-                  <input
-                    type="color"
-                    value={newsConfig.lineColor}
-                    onChange={(e) => setNewsConfig((c) => ({ ...c, lineColor: e.target.value }))}
-                    className="w-6 h-5 rounded border-0 cursor-pointer p-0 bg-transparent"
-                  />
+                  <HexColorPicker value={newsConfig.lineColor}
+                    onChange={(lineColor) => setNewsConfig((c) => ({ ...c, lineColor }))}
+                    className="h-6 w-9" />
                   <span className="text-[9px] font-mono text-muted-foreground">
                     {newsConfig.lineColor}
                   </span>

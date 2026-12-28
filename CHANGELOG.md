@@ -15,6 +15,7 @@
 - Real data only: demo seeded bars no longer mix with live quotes (fake BTC drop line), crypto history retries real exchanges, forex/indices OANDA only, quote polling sequential so ADAUSD price shows.
 
 ### Added
+- Hex colour picker app-wide: gradient and hue slider with big hex code input as the main field, no RGB boxes; replaces every native colour input in chart settings, drawing settings, Fib levels and news overlay.
 - Chart Settings TradingView style: Symbol, Status line, Scales and lines, Canvas, Trading, Alerts, Events tabs; candle body/borders/wick colours, precision, timezone, status line and indicator legend options, canvas background/grid/watermark/margins, Template/Cancel/Ok with cancel restoring previous settings.
 - Drawing settings TradingView style tabs Style/Coordinates/Visibility, Fib level rows with checkbox, editable value and colour per level, add level, extend left/right.
 - Indicators add/remove from top menu with Add/Remove labels including Volume, indicator legend on chart with eye hide/show, settings and X remove for each, Volume removable.

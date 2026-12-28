@@ -24,6 +24,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDragOffset } from "../../hooks/useDragOffset.ts";
 import { FIB_COLORS, FIB_EXT_LEVELS, FIB_LEVELS } from "../../lib/chart-plugins/drawing-tools/resolve.ts";
 import { chartBottom, cn } from "../../lib/utils.ts";
+import HexColorPicker from "../../components/ui/HexColorPicker.tsx";
 import {
   DRAWING_COLORS,
   DRAWING_WIDTHS,
@@ -260,9 +261,8 @@ export function DrawingFloatingToolbar({
         {panel === "color" && (
           <div className={cn(pop, "flex items-center gap-2")}>
             <ColorSwatches current={drawing.color} onPick={(color) => patch({ color })} />
-            <input type="color" value={drawing.color} title="Custom colour"
-              onChange={(e) => patch({ color: e.target.value })}
-              className="h-6 w-8 cursor-pointer rounded border border-border bg-transparent p-0.5" />
+            <HexColorPicker value={drawing.color} title="Custom colour"
+              onChange={(color) => patch({ color })} className="h-6 w-9" />
           </div>
         )}
         {panel === "fill" && (
@@ -396,12 +396,8 @@ function FillControls({
   return (
     <SettingsRow label="Fill">
       <div className="flex items-center gap-2">
-        <input
-          type="color"
-          value={drawing.fillColor ?? drawing.color}
-          onChange={(e) => patch({ fillColor: e.target.value })}
-          className="h-6 w-8 cursor-pointer bg-transparent border-0 p-0"
-        />
+        <HexColorPicker value={drawing.fillColor ?? drawing.color}
+          onChange={(fillColor) => patch({ fillColor })} className="h-6 w-9" />
         <input
           type="range"
           min={0}
@@ -465,9 +461,9 @@ function FibLevelsRow({ drawing, patch }: { drawing: DrawingLine; patch: (p: Par
             <input type="number" step="any" defaultValue={lvl} key={`${i}-${lvl}`}
               onBlur={(e) => { const v=Number.parseFloat(e.target.value); if (Number.isFinite(v)) setLevel(i, v); }}
               className="w-20 rounded border border-border bg-secondary px-1.5 py-1 text-xs" />
-            <input type="color" value={colors[i] ?? FIB_COLORS[i] ?? "#2196F3"} title="Level colour"
-              onChange={(e) => { const n=[...colors]; n[i]=e.target.value; patch({ fibLevelColors: n }); }}
-              className="h-6 w-9 cursor-pointer rounded border border-border bg-transparent p-0.5" />
+            <HexColorPicker value={colors[i] ?? FIB_COLORS[i] ?? "#2196F3"} title="Level colour"
+              onChange={(c) => { const n=[...colors]; n[i]=c; patch({ fibLevelColors: n }); }}
+              className="h-6 w-9" />
           </div>
         ))}
       </div>
@@ -560,13 +556,8 @@ function TextFormatBar({
   const on = "bg-primary/20 text-primary border-primary/40";
   return (
     <div className="flex items-center gap-1.5">
-      <input
-        type="color"
-        value={drawing.color}
-        onChange={(e) => patch({ color: e.target.value })}
-        title="Text color"
-        className="h-7 w-9 cursor-pointer rounded bg-transparent border border-border p-0.5"
-      />
+      <HexColorPicker value={drawing.color} title="Text color"
+        onChange={(color) => patch({ color })} className="h-7 w-9" />
       <select
         value={drawing.fontSize ?? 14}
         onChange={(e) => patch({ fontSize: Number.parseInt(e.target.value, 10) })}
@@ -620,12 +611,7 @@ function TextToggleRow({
         <input type="checkbox" checked={enabled} onChange={(e) => onToggle(e.target.checked)} />
         {label}
       </label>
-      <input
-        type="color"
-        value={color || fallback}
-        onChange={(e) => onColor(e.target.value)}
-        className="h-6 w-8 cursor-pointer rounded bg-transparent border border-border p-0.5"
-      />
+      <HexColorPicker value={color || fallback} onChange={onColor} className="h-6 w-9" />
     </div>
   );
 }
@@ -683,12 +669,8 @@ function LineStyleSection({
   return (
     <>
       <SettingsRow label="Color">
-        <input
-          type="color"
-          value={drawing.color}
-          onChange={(e) => patch({ color: e.target.value })}
-          className="h-6 w-10 cursor-pointer bg-transparent border-0 p-0"
-        />
+        <HexColorPicker value={drawing.color}
+          onChange={(color) => patch({ color })} className="h-6 w-10" />
       </SettingsRow>
       <SettingsRow label="Width">
         <WidthButtons current={drawing.width ?? 2} onPick={(width) => patch({ width })} />

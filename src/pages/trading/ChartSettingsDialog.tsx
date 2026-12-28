@@ -9,6 +9,7 @@ import {
 } from "../../hooks/useChartPreferences.ts";
 import { useDragOffset } from "../../hooks/useDragOffset.ts";
 import { cn } from "../../lib/utils.ts";
+import HexColorPicker from "../../components/ui/HexColorPicker.tsx";
 import { chartTemplatesApi } from "../../services/api/chart-templates.ts";
 import { CHART_COLORS, type ChartColors } from "./constants.ts";
 
@@ -55,8 +56,7 @@ function Check({ label, checked, onChange, hint, indent }: {
   );
 }
 function Swatch({ value, fallback, onChange }: { value: string; fallback: string; onChange: (v: string) => void }) {
-  return <input type="color" value={value || fallback} onChange={(e) => onChange(e.target.value)}
-    className="h-9 w-10 cursor-pointer rounded-md border border-border bg-transparent p-[3px]" />;
+  return <HexColorPicker value={value || fallback} onChange={onChange} className="h-9 w-11" />;
 }
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
