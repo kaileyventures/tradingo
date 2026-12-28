@@ -10,7 +10,8 @@ interface Props{bars:Bar[];theme:ChartTheme;kind:'candles'|'line';res:string;too
  locked:boolean;hidden:boolean;
  drawings:Drawing[];onDraw:(d:Drawing)=>void;onErase:(id:string)=>void;onToolDone:()=>void;
  ind:Indicators;kz:KillzoneSettings;ict:IctSettings;log:boolean;span:number|null;autoKey:number;
- onHover:(b:Bar|null)=>void;status:string}
+ onHover:(b:Bar|null)=>void;status:string;onSettings:()=>void;
+ style:{up:string;down:string;bg:string;grid:boolean;watermark:boolean;lastLine:boolean}}
 // Tradingo mark drawn inside canvas (user SVG, viewBox -8 0 264 256)
 const MARK=new Path2D('M238 52H192A116 116 0 0 0 76 168v68h58v-68a58 58 0 0 1 58-58h46V52z');
 function drawMark(ctx:CanvasRenderingContext2D,x:number,y:number,size:number,dark:boolean){
@@ -46,7 +47,7 @@ export default function ChartCanvas(p:Props){
   const draw=()=>{const W=box.clientWidth,H=box.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
    cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
    const ctx=cv.getContext('2d')!;ctx.setTransform(dpr,0,0,dpr,0,0);
-   const c=THEMES[p.theme];ctx.fillStyle=c.bg;ctx.fillRect(0,0,W,H);
+   const c={...THEMES[p.theme],up:p.style.up,down:p.style.down,upBorder:p.style.up,downBorder:p.style.down,bg:p.style.bg,grid:p.style.grid?THEMES[p.theme].grid:'transparent'};ctx.fillStyle=c.bg;ctx.fillRect(0,0,W,H);
    const plotW=W-AXIS,plotH=H-TIMEH-(p.ind.rsi?70:0)-(p.ind.macd?70:0);
    if(!p.bars.length){drawMark(ctx,14,plotH-44,30,p.theme==='dark');
     ctx.fillStyle=c.muted;ctx.font='14px system-ui';ctx.textAlign='center';
@@ -355,8 +356,8 @@ export default function ChartCanvas(p:Props){
    function priceAt(yy:number){return lo+(plotH-yy)/plotH*(hi-lo)}
    // last price pill + countdown
    const last=p.bars[p.bars.length-1],ly=y(last.close),up=last.close>=last.open;
-   ctx.strokeStyle=up?c.up:c.down;ctx.setLineDash([4,4]);ctx.beginPath();
-   ctx.moveTo(0,ly);ctx.lineTo(plotW,ly);ctx.stroke();ctx.setLineDash([]);
+   if(p.style.lastLine){ctx.strokeStyle=up?c.up:c.down;ctx.setLineDash([4,4]);ctx.beginPath();
+   ctx.moveTo(0,ly);ctx.lineTo(plotW,ly);ctx.stroke();ctx.setLineDash([])}
    ctx.fillStyle=up?c.up:c.down;ctx.fillRect(plotW+1,ly-10,AXIS-2,20);
    ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.textAlign='center';
    ctx.fillText(fmtPrice(last.close),plotW+AXIS/2,ly+4);
@@ -481,7 +482,8 @@ export default function ChartCanvas(p:Props){
     b:pts[1]||pts[0],c:pts[2],d:pts[3],e:pts[4],text});
    setDraft([]);p.onToolDone()}}
   onPointerLeave={()=>{setHover(null);p.onHover(null)}}
-  onDoubleClick={e=>{const g=geo();if(g&&e.clientX-wrap.current!.getBoundingClientRect().left>g.plotW)
+  onDoubleClick={e=>{const g=geo();if(g&&e.clientX-wrap.current!.getBoundingClientRect().left<=g.plotW)p.onSettings();
+   if(g&&e.clientX-wrap.current!.getBoundingClientRect().left>g.plotW)
    setView(v=>({...v,scale:1,shift:0}))}}
   onWheel={e=>{const g=geo(),box=wrap.current;if(!g||!box)return;
    const mx=e.clientX-box.getBoundingClientRect().left;

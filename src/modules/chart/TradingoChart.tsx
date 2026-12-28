@@ -30,6 +30,11 @@ export default function TradingoChart({theme,onTheme}:{theme:ChartTheme;onTheme:
  const[hover,setHover]=useState<Bar|null>(null);const[log,setLog]=useState(false);
  const[span,setSpan]=useState<number|null>(null);const[autoKey,setAutoKey]=useState(0);
  const[settings,setSettings]=useState(false);
+ const[style,setStyle]=useState(()=>{try{return{up:'#089981',down:'#f23645',bg:'#131722',
+  grid:true,watermark:true,lastLine:true,...JSON.parse(localStorage.getItem('tradingo:style')||'{}')}}
+  catch{return{up:'#089981',down:'#f23645',bg:'#131722',grid:true,watermark:true,lastLine:true}}});
+ const saveStyle=(next:typeof style)=>{setStyle(next);
+  try{localStorage.setItem('tradingo:style',JSON.stringify(next))}catch{/* ignore */}};
  const seq=useRef(0);
  useEffect(()=>{const h=(e:KeyboardEvent)=>{if(!e.altKey)return;
    const map:Record<string,Tool>={t:'trend',h:'hline',j:'hray',v:'vline',c:'crossline'};
@@ -84,8 +89,21 @@ export default function TradingoChart({theme,onTheme}:{theme:ChartTheme;onTheme:
      locked={locked} hidden={hidden}
      drawings={drawings} onDraw={d=>commitDrawings([...drawings,d])}
      onErase={id=>commitDrawings(drawings.filter(d=>d.id!==id))} onToolDone={()=>setTool('cursor')} ind={ind} log={log}
-     span={span} autoKey={autoKey} onHover={setHover} status={status} kz={kz} ict={ict}/>
+     span={span} autoKey={autoKey} onHover={setHover} status={status} kz={kz} ict={ict}
+     style={style} onSettings={()=>setSettings(true)}/>
     {settings&&<div className="settingspop"><h3>Chart settings</h3>
+     <label>Up candle <input type="color" value={style.up}
+      onChange={e=>saveStyle({...style,up:e.target.value})}/></label>
+     <label>Down candle <input type="color" value={style.down}
+      onChange={e=>saveStyle({...style,down:e.target.value})}/></label>
+     <label>Background <input type="color" value={style.bg}
+      onChange={e=>saveStyle({...style,bg:e.target.value})}/></label>
+     <label><input type="checkbox" checked={style.grid}
+      onChange={e=>saveStyle({...style,grid:e.target.checked})}/> Grid lines</label>
+     <label><input type="checkbox" checked={style.watermark}
+      onChange={e=>saveStyle({...style,watermark:e.target.checked})}/> Watermark</label>
+     <label><input type="checkbox" checked={style.lastLine}
+      onChange={e=>saveStyle({...style,lastLine:e.target.checked})}/> Last price line</label>
      <label><input type="checkbox" checked={magnet} onChange={e=>setMagnet(e.target.checked)}/> Magnet</label>
      <label><input type="checkbox" checked={log} onChange={e=>setLog(e.target.checked)}/> Log scale</label>
      <label><input type="checkbox" checked={ind.killzones}
