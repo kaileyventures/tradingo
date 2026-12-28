@@ -131,12 +131,22 @@ export type DrawingTool =
   | "position"
   | "long-position"
   | "short-position"
-  | "measure";
+  | "measure"
+  | "hray" | "crossline" | "infoline" | "trendangle"
+  | "regression" | "flattop" | "disjoint" | "pitchfork"
+  | "fibchannel" | "fibtime" | "fibfan" | "fibarc" | "fibspiral" | "fibcircle" | "fibwedge"
+  | "gannfan" | "gannbox" | "gannsquare"
+  | "xabcd" | "cypher" | "abcd" | "headshoulders" | "elliott" | "threedrives" | "trianglepattern"
+  | "cyclic" | "timecycles" | "sine"
+  | "circle" | "rotrect" | "path" | "polyline" | "arc" | "curve" | "doublecurve"
+  | "brush" | "highlighter"
+  | "note" | "callout" | "pricenote" | "pin" | "arrowup" | "arrowdown"
+  | "pricerange" | "daterange" | "datepricerange";
 
 /** Stored drawing kinds (excludes placement-only aliases). */
 export type DrawingType = Exclude<
   DrawingTool,
-  "none" | "ray" | "extended" | "long-position" | "short-position" | "measure"
+  "none" | "ray" | "extended" | "long-position" | "short-position" | "measure" | "infoline" | "trendangle" | "regression" | "flattop" | "disjoint" | "pitchfork" | "rotrect"
 >;
 
 export type DrawingLineStyle = "solid" | "dashed" | "dotted";

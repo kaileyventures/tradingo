@@ -3,6 +3,8 @@
 ## 2026-12-28
 
 ### Added
+- Right sidebar watchlist layout: Symbol/Last columns, symbol icons, selected row outline, symbol detail card with source, Open badge, big price, change and performance chips, far-right icon rail. Sample news removed, no fake news.
+- All TradingView drawing tools in left rail flyouts: lines, channels, fib, gann, patterns, shapes, text, brush, measure/forecast, magnet, lock, hide, delete, favourite star. Floating favourite pill bar with grip drag and double-click vertical/horizontal.
 - TradingView style UI: full-height left drawing rail with flyouts, right watchlist with icons rail, bottom panel collapse/expand, clean top bar, modern chart settings dialog. Crypto proxy falls back to OKX/Coinbase when Binance blocks.
 - Forex and indices from OANDA proxy: EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, XAUUSD, XAGUSD, US30, NAS100, SPX500, GER40, UK100.
 - Live Binance feed by default with 1000 bars history, favourite drawing tools floating bar.

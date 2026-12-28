@@ -48,8 +48,13 @@ function hitEntry(e: ResolvedEntry, p: Pt, tol: Tol): Hit | null {
       return hitBoxShape(e, p, tol);
     case "text":
       return hitText(e, p, tol);
-    default:
-      return null;
+    default: {
+      const anchor = anchorHit(e, p, tol);
+      if (anchor) return anchor;
+      if (e.x1 === null || e.y1 === null || e.x2 === null || e.y2 === null) return null;
+      const onLine = distToSegment(p, { x: e.x1, y: e.y1 }, { x: e.x2, y: e.y2 }) <= tol.line;
+      return onLine || pointInBox(p, e.x1, e.y1, e.x2, e.y2, tol.line) ? bodyHit(e) : null;
+    }
   }
 }
 

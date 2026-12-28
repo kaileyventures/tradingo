@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from "react";
-import { List, Newspaper, Rows3, Wallet } from "lucide-react";
+import { List, Rows3, Wallet } from "lucide-react";
 import { MobileAccountBar, MobileTradingPanel } from "../components/MobileTradingPanel.tsx";
-import { NewsFeed as MarketNewsFeed } from "../components/TradingPowerFeatures.tsx";
 import type { IndicatorType } from "../lib/indicators.ts";
 import { safeStorage } from "../lib/safe-storage.ts";
 import type { PlaceOrderInput } from "../services/schemas.ts";
@@ -228,6 +227,7 @@ export function TradingPage() {
               onUndoDrawing={undoDrawing}
               onRedoDrawing={redoDrawing}
               magnetMode={chartPrefs.magnetMode}
+              onCycleMagnet={cycleMagnetMode}
               stayInDrawingMode={chartPrefs.stayInDrawingMode}
               positions={chartPositions}
               orders={chartOrders}
@@ -291,7 +291,6 @@ export function TradingPage() {
             ["watchlist", List, "Watchlist"],
             ["order", Wallet, "Order"],
             ["dom", Rows3, "Depth of market"],
-            ["news", Newspaper, "News"],
           ] as const).map(([key, Icon, label]) => (
             <button key={key} title={label}
               onClick={() => { if (showRightPanel && rightPanel === key) setShowRightPanel(false); else { setRightPanel(key); setShowRightPanel(true); } }}
@@ -301,7 +300,7 @@ export function TradingPage() {
           ))}
         </div>
         {showRightPanel && (
-          <div className="hidden md:flex w-full md:w-[280px] xl:w-[320px] border-t md:border-t-0 md:border-l border-border flex-col bg-card overflow-hidden shrink-0 md:max-h-none">
+          <div className="hidden md:flex w-full md:w-[300px] xl:w-[340px] border-t md:border-t-0 md:border-l border-border flex-col bg-card overflow-hidden shrink-0 md:max-h-none">
             {rightPanel === "order" && (
               <OrderPanel
                 symbol={selectedSymbol}
@@ -328,12 +327,9 @@ export function TradingPage() {
                 oneClick={oneClick}
                 accountId={activeAccountId}
                 isFeedConnected={isFeedConnected}
+                candles={candles ?? []}
+                symbolInfo={symbolInfo}
               />
-            )}
-            {rightPanel === "news" && (
-              <div className="flex-1 overflow-y-auto p-2 space-y-2">
-                <MarketNewsFeed symbol={selectedSymbol} />
-              </div>
             )}
           </div>
         )}

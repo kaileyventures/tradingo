@@ -35,6 +35,7 @@ export function Chart() {
       onUndoDrawing={t.undoDrawing}
       onRedoDrawing={t.redoDrawing}
       magnetMode={t.chartPrefs.magnetMode}
+      onCycleMagnet={t.cycleMagnetMode}
       stayInDrawingMode={t.chartPrefs.stayInDrawingMode}
       positions={t.chartPositions}
       orders={t.chartOrders}

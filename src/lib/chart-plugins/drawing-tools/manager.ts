@@ -36,6 +36,9 @@ const TOOL_SHORTCUTS: Record<string, DrawingTool> = {
   KeyF: "fibonacci",
   KeyR: "rectangle",
   KeyM: "measure",
+  KeyJ: "hray",
+  KeyV: "vertical",
+  KeyC: "crossline",
 };
 
 interface OhlcBar {
@@ -320,7 +323,16 @@ export class DrawingToolsManager {
       // Offset line defaults parallel and mirrored below so it's visible/draggable.
       return { ...two, type: "channel", time3: p1.time, price3: 2 * p1.price - p2.price };
     }
-    if (tool === "text") return { ...two, type: "text", text: "Text" };
+    if (tool === "text" || tool === "note" || tool === "pricenote" || tool === "pin")
+      return { ...two, type: tool === "text" ? "text" : tool, text: tool === "pricenote" ? String(p1.price) : "Text" };
+    if (tool === "callout") return { ...two, type: "callout", text: "Text" };
+    if (tool === "infoline" || tool === "trendangle") return { ...two, type: "trendline" };
+    if (["regression","flattop","disjoint","pitchfork"].includes(tool))
+      return { ...two, type: "channel", time3: p1.time, price3: 2 * p1.price - p2.price };
+    if (tool === "rotrect") return { ...two, type: "rectangle" };
+    if (tool === "hray" || tool === "crossline") return { ...two, type: tool };
+    if (tool === "brush") return { ...two, type: "brush", width: 3 };
+    if (tool === "highlighter") return { ...two, type: "highlighter", width: 10, color: "#f7c948" };
     return { ...two, type: tool as DrawingType };
   }
 
@@ -615,7 +627,7 @@ export class DrawingToolsManager {
     // Take the event over so the chart doesn't pan while drawing.
     e.preventDefault();
     e.stopPropagation();
-    if (this.tool === "horizontal" || this.tool === "vertical" || this.tool === "text") {
+    if (["horizontal","vertical","text","note","pricenote","pin","arrowup","arrowdown"].includes(this.tool)) {
       this.commitDrawing(this.makeNew(this.tool, pt, pt));
       return;
     }

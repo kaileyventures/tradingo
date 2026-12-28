@@ -120,6 +120,7 @@ export function renderEntry(
       renderFibonacci(scope, e);
       break;
     default:
+      renderGeneric(scope, e);
       break;
   }
 }
@@ -622,4 +623,58 @@ function renderFibConnector(scope: BitmapCoordinatesRenderingScope, e: ResolvedE
     drawHandle(scope, a, e.d.color);
     drawHandle(scope, b, e.d.color);
   }
+}
+
+// Generic renderer for the extra TradingView tools: all are two-anchor
+// drawings, shape derived from the anchor box / segment.
+function renderGeneric(scope: BitmapCoordinatesRenderingScope, e: ResolvedEntry): void {
+  if (e.x1 === null || e.y1 === null || e.x2 === null || e.y2 === null) return;
+  const a = toBitmap(scope, e.x1, e.y1), b = toBitmap(scope, e.x2, e.y2);
+  const t = e.d.type, c = e.d.color, w = e.d.width ?? LINE_WIDTH, dash = dashFor(e.d.lineStyle);
+  const W = scope.bitmapSize.width, H = scope.bitmapSize.height;
+  const line = (p: BPt, q: BPt, col = c, wid = w) => strokeLine(scope, p, q, col, wid, dash);
+  const poly = (pts: BPt[], close = false) => { pts.forEach((p, i) => { if (i) line(pts[i-1]!, p); }); if (close && pts.length > 2) line(pts[pts.length-1]!, pts[0]!); };
+  const label = (txt: string, p: BPt) => drawLabelBox(scope, p.x + 6, p.y - 8, [txt], c);
+  const zig = (n: number, amp = 1) => Array.from({length: n}, (_, i) => ({
+    x: a.x + (b.x - a.x) * i / (n - 1),
+    y: (i % 2 ? Math.min(a.y,b.y) : Math.max(a.y,b.y)) * amp + (i % 2 ? 0 : 0),
+  }));
+  if (t === "hray") line(a, { x: W, y: a.y });
+  else if (t === "crossline") { line({x:0,y:a.y},{x:W,y:a.y}); line({x:a.x,y:0},{x:a.x,y:H}); }
+  else if (t === "brush" || t === "highlighter") line(a, b, t === "highlighter" ? hexToRgba(c, 0.35) : c, e.d.width ?? 3);
+  else if (t === "circle") { const ctx=scope.context; ctx.save(); ctx.beginPath();
+    ctx.arc((a.x+b.x)/2,(a.y+b.y)/2,Math.hypot(b.x-a.x,b.y-a.y)/2,0,Math.PI*2);
+    ctx.fillStyle=hexToRgba(c,RECT_FILL_ALPHA); ctx.fill(); ctx.strokeStyle=c; ctx.stroke(); ctx.restore(); }
+  else if (t === "fibchannel" || t === "fibwedge") [0,.382,.618,1].forEach(f =>
+    line({x:a.x,y:a.y+(b.y-a.y)*f},{x:b.x,y:b.y+(b.y-a.y)*f}));
+  else if (t === "fibfan" || t === "gannfan") [0,.382,.5,.618,1].forEach(f =>
+    line(a,{x:b.x,y:a.y+(b.y-a.y)*f}));
+  else if (t === "fibtime" || t === "cyclic") [0,1,2,3,5,8].forEach(f => { const x=a.x+(b.x-a.x)*f/8; line({x,y:Math.min(a.y,b.y)},{x,y:Math.max(a.y,b.y)}); });
+  else if (t === "fibarc" || t === "fibcircle" || t === "timecycles" || t === "arc" || t === "curve" || t === "doublecurve") {
+    const ctx=scope.context; ctx.save(); ctx.strokeStyle=c; [.382,.618,1].forEach(f=>{ctx.beginPath();
+      ctx.ellipse(a.x,a.y,Math.abs(b.x-a.x)*f,Math.abs(b.y-a.y)*f,0,0,Math.PI*2);ctx.stroke();}); ctx.restore(); }
+  else if (t === "fibspiral") { const ctx=scope.context; ctx.save(); ctx.strokeStyle=c; ctx.beginPath();
+    for(let i=0;i<=60;i++){const th=i/60*Math.PI*4,r=Math.hypot(b.x-a.x,b.y-a.y)*i/60;
+      const x=a.x+r*Math.cos(th),y=a.y+r*Math.sin(th); i?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.stroke(); ctx.restore(); }
+  else if (t === "gannbox" || t === "gannsquare") { for(let i=0;i<=4;i++){const fx=a.x+(b.x-a.x)*i/4,fy=a.y+(b.y-a.y)*i/4;
+      line({x:fx,y:a.y},{x:fx,y:b.y}); line({x:a.x,y:fy},{x:b.x,y:fy});} line(a,b); line({x:a.x,y:b.y},{x:b.x,y:a.y}); }
+  else if (["xabcd","cypher","abcd","headshoulders","elliott","threedrives","trianglepattern","path","polyline"].includes(t)) {
+    const n = t==="abcd"||t==="trianglepattern" ? 4 : 5; const pts=zig(n); poly(pts);
+    const names = t==="elliott" ? ["0","1","2","3","4"] : t==="abcd" ? ["A","B","C","D"] : ["X","A","B","C","D"];
+    pts.forEach((p,i)=>label(names[i]??"",p)); }
+  else if (t === "sine") { const ctx=scope.context; ctx.save(); ctx.strokeStyle=c; ctx.beginPath();
+    for(let i=0;i<=60;i++){const x=a.x+(b.x-a.x)*i/60,y=(a.y+b.y)/2+Math.sin(i/60*Math.PI*4)*(b.y-a.y)/2;
+      i?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.stroke(); ctx.restore(); }
+  else if (t === "note" || t === "pricenote" || t === "pin" || t === "callout") {
+    if (t==="callout") line(a,b); label(e.d.text ?? "Text", t==="callout"?b:a); }
+  else if (t === "arrowup" || t === "arrowdown") { const up=t==="arrowup";
+    drawArrowhead(scope,{x:a.x,y:a.y+(up?24:-24)},{x:a.x,y:a.y+(up?-8:8)},c); }
+  else if (["pricerange","daterange","datepricerange"].includes(t)) {
+    const ctx=scope.context; ctx.save(); ctx.fillStyle=hexToRgba(c,RECT_FILL_ALPHA);
+    ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));
+    ctx.strokeStyle=c; ctx.strokeRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y)); ctx.restore();
+    const dp=(e.d.price2??e.d.price)-e.d.price;
+    label(t==="daterange" ? `${Math.abs((e.d.time2??0)-(e.d.time??0))/3600}h` : `${dp>=0?"+":""}${dp.toFixed(2)}`, b); }
+  else line(a,b);
+  if (showHandles(e)) { drawHandle(scope,a,c); drawHandle(scope,b,c); }
 }
