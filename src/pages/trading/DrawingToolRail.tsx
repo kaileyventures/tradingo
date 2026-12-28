@@ -130,7 +130,7 @@ function RailButton({ icon: Icon, title, active, onClick }: {
 }) {
   return (
     <button type="button" title={title} onClick={onClick}
-      className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded hover:bg-secondary",
+      className={cn("flex h-[clamp(28px,calc((100vh-150px)/17),36px)] w-9 shrink-0 items-center justify-center rounded hover:bg-secondary",
         active ? "bg-secondary text-primary" : "text-muted-foreground hover:text-foreground")}>
       <Icon className="h-[18px] w-[18px]" />
     </button>
@@ -145,13 +145,16 @@ function ClampFlyout({ className, children }: { className: string; children: Rea
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // Max height from the chart area, not % of the 36px rail button wrapper
+    // (that clipped the flyout into a thin blank bar).
+    el.style.maxHeight = `${Math.max(160, chartBottom() - 16)}px`;
     const r = el.getBoundingClientRect();
     const overflow = r.bottom - (chartBottom() - 8);
     if (overflow > 0) setShift(-Math.min(overflow, Math.max(0, r.top - 8)));
   }, []);
   return (
     <div ref={ref} style={shift ? { transform: `translateY(${shift}px)` } : undefined}
-      className={cn("absolute left-full top-0 z-50 ml-1 max-h-[calc(100%-16px)] overflow-y-auto rounded-md border border-border bg-[#1e222d] shadow-xl", className)}>
+      className={cn("absolute left-full top-0 z-50 ml-1 overflow-y-auto rounded-md border border-border bg-[#1e222d] shadow-xl", className)}>
       {children}
     </div>
   );
@@ -354,7 +357,7 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
         </div>
       )}
       <div ref={ref}
-        className="relative z-20 flex h-full min-h-0 w-[52px] shrink-0 flex-col items-center gap-0 overflow-visible border-r border-border bg-card py-0.5">
+        className="relative z-40 flex h-full min-h-0 w-[52px] shrink-0 flex-col items-center gap-0 overflow-visible border-r border-border bg-card py-0.5">
         <RailButton icon={Crosshair} title="Crosshair" active={drawingTool === "none" && pointerMode === "crosshair"}
           onClick={() => { setPointerMode("crosshair"); onDrawingTool("none"); setOpenGroup(null); }} />
         <RailButton icon={MousePointer2} title="Cursor" active={drawingTool === "none" && pointerMode === "cursor"}

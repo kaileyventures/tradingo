@@ -115,7 +115,8 @@ export function useNewsOverlay(
       const r = parseInt(hex.slice(1, 3), 16);
       const g = parseInt(hex.slice(3, 5), 16);
       const b = parseInt(hex.slice(5, 7), 16);
-      return `rgba(${r},${g},${b},${alpha})`;
+      const own = hex.length >= 9 ? parseInt(hex.slice(7, 9), 16) / 255 : 1;
+      return `rgba(${r},${g},${b},${alpha * own})`;
     };
 
     const impactColor = (impact: string) => {

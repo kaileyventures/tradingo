@@ -3,6 +3,7 @@
 ## 2026-12-28
 
 ### Fixed
+- Tool rail flyouts no longer clip into a thin blank bar over the chart: flyout max height now comes from the chart area instead of a percent of the small rail button, rail buttons shrink on short screens so every group and bottom action stays visible, rail layer raised above chart overlays.
 - Drawing floating bar defaults at bottom above footer instead of top, remembers last dragged position across drawings and refresh, saved position clamped inside chart.
 - Flying favourite and drawing menus never go behind footer bar, drag clamps above chart bottom borderline, menus on top layer.
 - Official logo transparent background in chart, favicon, README and PWA icons, thin dark edge so white mark stays visible on light and dark.
@@ -15,6 +16,7 @@
 - Real data only: demo seeded bars no longer mix with live quotes (fake BTC drop line), crypto history retries real exchanges, forex/indices OANDA only, quote polling sequential so ADAUSD price shows.
 
 ### Added
+- Colour picker full TradingView style app-wide: swatch palette grid, custom gradient and hue, opacity slider with percent input stored as #RRGGBBAA, hex code main input, recent colours row; drawing and news renderers honour the alpha.
 - Hex colour picker app-wide: gradient and hue slider with big hex code input as the main field, no RGB boxes; replaces every native colour input in chart settings, drawing settings, Fib levels and news overlay.
 - Chart Settings TradingView style: Symbol, Status line, Scales and lines, Canvas, Trading, Alerts, Events tabs; candle body/borders/wick colours, precision, timezone, status line and indicator legend options, canvas background/grid/watermark/margins, Template/Cancel/Ok with cancel restoring previous settings.
 - Drawing settings TradingView style tabs Style/Coordinates/Visibility, Fib level rows with checkbox, editable value and colour per level, add level, extend left/right.
