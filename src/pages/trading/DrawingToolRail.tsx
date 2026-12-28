@@ -1,4 +1,4 @@
-import { Activity, Flag, Image, Lightbulb, Pencil, Smile, Table, AlignJustify, AlignStartHorizontal, ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpRight, AudioWaveform, Brush, ChartLine, Circle, Clock, Crosshair, Equal, Expand, Eye, EyeOff, Fan, GitFork, Grid3x3, GripVertical, Highlighter, Info, Layers, Layers3, Lock, Magnet, MessageSquare, Minus, Mountain, MousePointer2, MoveHorizontal, MoveRight, MoveUpRight, MoveVertical, PenTool, Pin, Rainbow, Repeat, Route, Rows3, Ruler, Shell, Slice, Spline, Square, SquareDashed, Star, StickyNote, Tag, Trash2, TrendingUp, Triangle, Type, Unlock, Waves, Waypoints, type LucideIcon } from "lucide-react";
+import { Activity, Flag, Image, Lightbulb, Pencil, Smile, Table, AlignJustify, AlignStartHorizontal, ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpRight, AudioWaveform, Brush, ChartLine, Circle, Clock, Crosshair, Equal, Expand, Eye, EyeOff, Fan, GitFork, Grid3x3, GripVertical, Highlighter, Info, Layers, Layers3, Lock, Magnet, MessageSquare, Minus, Mountain, MousePointer2, MoveHorizontal, MoveRight, MoveUpRight, MoveVertical, Pin, Rainbow, Repeat, Route, Rows3, Ruler, Shell, Slice, Spline, Square, SquareDashed, Star, StickyNote, Tag, Trash2, TrendingUp, Triangle, Type, Unlock, Waves, Waypoints, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useDragOffset } from "../../hooks/useDragOffset.ts";
 import { cn } from "../../lib/utils.ts";
@@ -185,7 +185,8 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
 }) {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [emojiTab, setEmojiTab] = useState<"Emojis"|"Stickers"|"Icons">("Emojis");
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(() => localStorage.getItem("tradingo:toolbar-hidden") === "1");
+  const setToolbarHidden = (v: boolean) => { setHidden(v); try { localStorage.setItem("tradingo:toolbar-hidden", v ? "1" : "0"); } catch { /* ignore */ } };
   const [favVertical, setFavVertical] = useState(() => localStorage.getItem("tradingo:fav-vertical") === "1");
   const [favs, setFavs] = useState<DrawingTool[]>(() => {
     try { return JSON.parse(localStorage.getItem("tradingo:fav-tools") || "[]"); }
@@ -197,7 +198,6 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
     try { localStorage.setItem("tradingo:fav-tools", JSON.stringify(next)); } catch { /* ignore */ }
   };
   const ref = useRef<HTMLDivElement>(null);
-  const drag = useDragOffset();
   const favDrag = useDragOffset();
 
   useEffect(() => {
@@ -216,9 +216,9 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
 
   if (hidden) {
     return (
-      <button type="button" title="Show drawing tools" onClick={() => setHidden(false)} style={drag.style}
-        className="absolute left-0 top-0 z-20 flex h-full w-[52px] flex-col items-center border-r border-border bg-card pt-1 text-muted-foreground hover:text-primary">
-        <PenTool className="h-4 w-4" />
+      <button type="button" title="Show drawing tools" onClick={() => setToolbarHidden(false)}
+        className="relative z-20 flex h-full w-6 shrink-0 flex-col items-center border-r border-border bg-card pt-2 text-muted-foreground hover:text-primary">
+        <Eye className="h-4 w-4" />
       </button>
     );
   }
@@ -242,12 +242,8 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
           ))}
         </div>
       )}
-      <div ref={ref} style={drag.style}
-        className="absolute left-0 top-0 z-20 flex h-full w-[52px] flex-col items-center gap-0.5 overflow-y-auto no-scrollbar border-r border-border bg-card py-1">
-        <div onPointerDown={drag.onPointerDown} title="Drag to move"
-          className="flex w-full cursor-move justify-center py-0.5 text-muted-foreground/50 hover:text-muted-foreground">
-          <GripVertical className="h-3.5 w-3.5" />
-        </div>
+      <div ref={ref}
+        className="relative z-20 flex h-full w-[52px] shrink-0 flex-col items-center gap-0.5 border-r border-border bg-card py-1">
         <RailButton icon={Crosshair} title="Crosshair" active={drawingTool === "none"}
           onClick={() => { onDrawingTool("none"); setOpenGroup(null); }} />
         <RailButton icon={MousePointer2} title="Cursor" active={drawingTool === "none"}
@@ -294,7 +290,7 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
         <RailButton icon={Trash2} title="Delete all drawings" onClick={() => onClearDrawings?.()} />
         <RailButton icon={Star} title="Favourite tools: star tools in flyouts" active={favMetas.length > 0}
           onClick={() => setOpenGroup("lines")} />
-        <RailButton icon={EyeOff} title="Hide toolbar" onClick={() => { setOpenGroup(null); setHidden(true); }} />
+        <RailButton icon={EyeOff} title="Hide toolbar" onClick={() => { setOpenGroup(null); setToolbarHidden(true); }} />
       </div>
     </>
   );
