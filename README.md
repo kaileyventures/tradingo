@@ -27,7 +27,7 @@
 | Thing | How it works |
 |---|---|
 | Default chart | `BINANCE:BTCUSDT`, clean, no indicator loaded by default |
-| Chart UI | Chart UI library embed, picked by the owner, risk noted and accepted by him: drawing tools, flyout favourites, crosshair, candle countdown. No third-party branding shows in the UI |
+| Chart UI | Own canvas chart, bot style: drawing tools, flyout favourites, crosshair, candle countdown, no third-party branding |
 | Candle colours | Bot colours. Dark: cyan `#26c6da` / pink `#e91e63`. Light: teal `#4db6ac` / red `#ef5350` |
 | Theme | Dark and light toggle, tiny button on the side, choice saved |
 | Logo | Tradingo mark only, white on dark, black on light |
@@ -96,11 +96,11 @@ flowchart LR
     User([User]) --> Index[index.html<br/>app shell, PWA meta]
     Index --> Main[src/main.tsx<br/>entry, install prompt, service worker]
     Main --> App[src/App.tsx<br/>layout, theme, logo, install]
-    App --> TvChart[src/modules/tv/TvChart.tsx<br/>chart embed, themes, custom TF]
-    TvChart --> Datafeed[src/modules/tv/datafeed.ts<br/>symbol resolve, bars, subscribe]
-    Datafeed --> Exchanges[src/modules/tv/exchanges.ts<br/>16 crypto adapters, REST history]
-    Datafeed --> Stream[src/modules/tv/stream.ts<br/>WebSocket and polling live bars]
-    Datafeed --> Fold[src/modules/tv/fold.ts<br/>timeframe folding, custom TF parsing]
+    App --> TvChart[src/modules/chart/TradingoChart.tsx<br/>chart embed, themes, custom TF]
+    TvChart --> Datafeed[src/modules/feed/feed.ts<br/>symbol resolve, bars, subscribe]
+    Datafeed --> Exchanges[src/modules/feed/exchanges.ts<br/>16 crypto adapters, REST history]
+    Datafeed --> Stream[src/modules/feed/stream.ts<br/>WebSocket and polling live bars]
+    Datafeed --> Fold[src/modules/feed/fold.ts<br/>timeframe folding, custom TF parsing]
     Datafeed --> Proxy[functions/api/candles.ts<br/>OANDA proxy, server-side token]
     Proxy --> OANDA[OANDA<br/>forex, metals, oil]
     Exchanges --> Crypto[Crypto exchanges<br/>real-time REST]
@@ -115,7 +115,7 @@ flowchart LR
 | Module | Job | Files | Status |
 |---|---|---|---|
 | App shell | Entry, layout, theme toggle, Tradingo logo, install button, global styles | `index.html`, `src/main.tsx`, `src/App.tsx`, `src/styles.css`, `src/vite-env.d.ts` | Live |
-| `tv` | Live chart embed, symbol resolve, history bars, live subscribe, custom timeframes, bot candle themes | `src/modules/tv/TvChart.tsx`, `src/modules/tv/datafeed.ts`, `src/modules/tv/exchanges.ts`, `src/modules/tv/stream.ts`, `src/modules/tv/fold.ts`, `src/modules/tv/seconds.ts` | Live |
+| `chart` + `feed` + `drawing` + `indicators` | Own canvas, symbol resolve, history bars, live subscribe, custom timeframes, bot candle themes | `src/modules/chart/*`, `src/modules/feed/*`, `src/modules/drawing/*`, `src/modules/indicators/*` | Live |
 | `functions` | Cloudflare Pages Function proxy for OANDA forex, metals and oil candles | `functions/api/candles.ts` | Live |
 | `public` | PWA manifest, service worker and app icons | `public/manifest.webmanifest`, `public/sw.js`, `public/icon.svg`, `public/icon-192.png`, `public/icon-512.png`, `public/icon-maskable-512.png` | Live |
 | `assets` | Tradingo logo used at the top of this README | `assets/logo.svg` | Live |

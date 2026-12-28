@@ -2,7 +2,7 @@
 
 ## Done
 - [x] Live https://tradingo.pages.dev, Cloudflare Pages auto-deploy from `main`
-- [x] Chart UI library embed at the owner's pick, risk his, no third-party branding in UI
+- [x] Own canvas chart, bot style, no third-party branding
 - [x] Default chart `BINANCE:BTCUSDT`, clean chart, no default indicator
 - [x] 16 crypto exchanges real-time, WebSocket or 1 second polling, no delayed source
 - [x] Forex, metals, oil OANDA proxy built, honest no-data until token lands

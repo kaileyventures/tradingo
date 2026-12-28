@@ -1,10 +1,6 @@
 import{useEffect,useState}from 'react';
-import TvChart,{type ChartTheme}from './modules/tv/TvChart';
-// Tradingo wordmark only
-function Logo(){return <svg className="brandlogo" viewBox="0 0 330 120" aria-label="Tradingo">
- <text x="0" y="82" fontFamily="Arial,Helvetica,sans-serif" fontSize="72" fontWeight="700" letterSpacing="-2" fill="currentColor">Tradingo</text>
- <path d="M168 18 L182 40 L154 40 Z" fill="#0FA35C"/>
-</svg>}
+import TradingoChart from './modules/chart/TradingoChart';
+import type{ChartTheme}from './modules/chart/theme';
 export default function App(){
  const[installable,setInstallable]=useState(false);
  const[theme,setTheme]=useState<ChartTheme>(()=>{try{return localStorage.getItem('tradingo:theme')==='light'?'light':'dark'}catch{return 'dark'}});
@@ -13,10 +9,8 @@ export default function App(){
  useEffect(()=>{const f=()=>setInstallable(true);
   window.addEventListener('tradingo-installable',f);
   return()=>window.removeEventListener('tradingo-installable',f)},[]);
- return <div className={"app tvapp "+theme}>
-  <TvChart theme={theme}/>
-  <div className="brandwrap"><svg className="brandlogo" viewBox="-8 0 264 256" role="img" aria-label="Tradingo"><rect x="-2" y="54" width="90" height="54" fill="currentColor"/><path d="M238 52H192A116 116 0 0 0 76 168v68h58v-68a58 58 0 0 1 58-58h46V52z" fill="currentColor"/></svg></div>
-  <div className="devfoot">Developed by Yallah Habibi</div>
+ return <div className={"app "+theme}>
+  <TradingoChart theme={theme}/>
   <button className="themebtn" title={theme==='dark'?'Light theme':'Dark theme'}
    aria-label={theme==='dark'?'Light theme':'Dark theme'} onClick={toggleTheme}>
    {theme==='dark'

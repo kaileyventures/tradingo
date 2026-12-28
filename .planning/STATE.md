@@ -3,7 +3,7 @@
 Updated 2026-12-28.
 
 - Live https://tradingo.pages.dev, default `BINANCE:BTCUSDT`, clean chart
-- Chart UI library embed at the owner's pick, risk his, no branding in UI, Tradingo logo theme aware
+- Own canvas chart, bot style, no branding, Tradingo logo theme aware
 - 16 crypto exchanges real-time, forex/gold OANDA proxy built, token pending in Cloudflare so honest no-data there
 - All 19 plus seconds and custom timeframes live
 - Dead modules deleted 2026-12-28, only live `tv` module remains under `src/modules/`

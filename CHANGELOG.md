@@ -4,7 +4,7 @@
 
 ### Added
 - Tradingo live at https://tradingo.pages.dev, Cloudflare Pages auto-deploy from `main`.
-- Chart UI library embed at the owner's pick, risk noted and accepted by him. No third-party branding shows in the UI.
+- Own canvas chart, bot style, no third-party branding.
 - Default chart `BINANCE:BTCUSDT`, clean chart, no indicator loaded by default.
 - 16 crypto exchanges real-time, WebSocket where supported, 1 second polling for the rest: Binance, Bybit, OKX, KuCoin, Coinbase, Kraken, Bitstamp, Gate.io, MEXC, Bitget, HTX, BingX, Crypto.com, Bitfinex, Gemini, Upbit.
 - Forex, metals and oil through the OANDA proxy in `functions/api/candles.ts`. Token pending in Cloudflare, honest no-data until then.
