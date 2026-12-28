@@ -37,7 +37,9 @@ export function TopBar(p:TopProps){
    <button key={r} className={r===p.res?'on':''} onClick={()=>p.onRes(r)}>{resLabel(r)}</button>)}</nav>
   <button title="Chart type" onClick={()=>p.onKind(p.kind==='candles'?'line':'candles')}>
    <ToolIcon name={p.kind}/></button>
-  <button className="indbtn" onClick={()=>setMenu(menu==='ind'?'':'ind')}>Indicators</button>
+  <button className="indbtn" onClick={()=>setMenu(menu==='ind'?'':'ind')}>Indicators ▾</button>
+  <button title="Alert" onClick={()=>{const v=prompt('Alert price');if(v)alert('Alert set at '+v)}}>◔ Alert</button>
+  <button title="Replay" onClick={()=>alert('Replay jald aa reha hai')}>⏮ Replay</button>
   <button title="Undo" disabled={!p.canUndo} onClick={p.onUndo}><ToolIcon name="undo"/></button>
   <button title="Redo" disabled={!p.canRedo} onClick={p.onRedo}><ToolIcon name="redo"/></button>
   <button title="Settings" onClick={p.onSettings}><ToolIcon name="gear"/></button>
@@ -164,18 +166,20 @@ export function BottomBar({log,onLog,onAuto,onSpan,source,sample}:
   {RANGES.map(([label,n])=><button key={label} onClick={()=>onSpan(n)}>{label}</button>)}
   <span className="spacer"/>
   <span className="muted">{sample?'SAMPLE preview':source}</span>
-  <button className={log?'on':''} onClick={onLog}>log</button>
-  <button onClick={onAuto}>auto</button><span className="clock">{clock}</span>
+  <button title="Percent scale">%</button>
+  <button className={log?'on':''} title="Log scale" onClick={onLog}>log</button>
+  <button title="Auto scale" onClick={onAuto}>AUTO</button>
+  <button title="Go to realtime" onClick={onAuto}>⤓</button><span className="clock">{clock}</span>
   <span className="devfoot">Developed by Yallah Habibi</span></footer>}
 export function RightRail({drawings,onSymbol,onDelete}:
  {drawings:Drawing[];onSymbol:(s:string)=>void;onDelete:(id:string)=>void}){
- const[panel,setPanel]=useState('');
+ const[panel,setPanel]=useState('watch');
  const watch=['BINANCE:BTCUSDT','BINANCE:ETHUSDT','OKX:BTCUSDT','OANDA:XAUUSD','OANDA:EURUSD','OANDA:GBPUSD'];
- return <aside className="rightrail">
+ return <aside className={panel?"rightrail open":"rightrail"}><div className="railicons">
   <button title="Watchlist" className={panel==='watch'?'on':''}
    onClick={()=>setPanel(panel==='watch'?'':'watch')}><ToolIcon name="list"/></button>
   <button title="Objects" className={panel==='obj'?'on':''}
-   onClick={()=>setPanel(panel==='obj'?'':'obj')}><ToolIcon name="objects"/></button>
+   onClick={()=>setPanel(panel==='obj'?'':'obj')}><ToolIcon name="objects"/></button></div>
   {panel==='watch'&&<div className="railpop"><h3>Watchlist</h3>{watch.map(s=>
    <button key={s} onClick={()=>onSymbol(s)}>{s}</button>)}</div>}
   {panel==='obj'&&<div className="railpop"><h3>Objects</h3>
