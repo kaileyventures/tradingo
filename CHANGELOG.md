@@ -3,6 +3,7 @@
 ## 2026-12-28
 
 ### Added
+- Live Binance feed by default with 1000 bars history, favourite drawing tools floating bar.
 - OpenCharts terminal as the Tradingo app, TradingView widgets and logo removed.
 - Chart pan in crosshair too, time axis drag zoom direction fixed, zoom buttons and keyboard zoom.
 - TradingView style top bar, double click chart opens settings to customise colours, grid, watermark, last price line.
