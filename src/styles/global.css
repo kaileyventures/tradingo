@@ -5,30 +5,30 @@
 @layer base {
   /* Deep dark trading theme — inspired by E8 Markets aesthetic */
   :root {
-    --background: 220 20% 4.5%;
+    --background: 222 26% 10%;
     --foreground: 210 20% 88%;
-    --card: 220 18% 7%;
+    --card: 222 20% 14%;
     --card-foreground: 210 20% 88%;
-    --primary: 168 80% 48%;
+    --primary: 221 100% 58%;
     --primary-foreground: 220 20% 4.5%;
-    --secondary: 220 16% 11%;
+    --secondary: 222 20% 14%;
     --secondary-foreground: 210 20% 88%;
-    --muted: 220 14% 15%;
+    --muted: 222 18% 17%;
     --muted-foreground: 215 12% 48%;
-    --accent: 168 80% 48%;
+    --accent: 221 100% 58%;
     --accent-foreground: 220 20% 4.5%;
     --destructive: 0 72% 56%;
     --destructive-foreground: 210 40% 98%;
-    --border: 220 14% 14%;
-    --input: 220 16% 11%;
-    --ring: 168 80% 48%;
+    --border: 222 18% 19%;
+    --input: 222 20% 14%;
+    --ring: 221 100% 58%;
     --radius: 0.5rem;
     --success: 160 84% 44%;
     --warning: 38 92% 50%;
     --buy: 160 84% 44%;
     --sell: 0 72% 56%;
-    --panel-header: 220 16% 9%;
-    --glow: 168 80% 48%;
+    --panel-header: 222 20% 14%;
+    --glow: 221 100% 58%;
   }
 
   /* Light theme */
