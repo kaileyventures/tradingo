@@ -50,6 +50,18 @@ const icons:Record<string,ReactNode>={
  objects:<><P d="m14 3.5 10.5 5.5L14 14.5 3.5 9Z"/><P d="m4.5 15 9.5 5 9.5-5M4.5 20l9.5 5 9.5-5" width={1.15}/></>,
 };
 
+Object.assign(icons,{hray:icons.ray,crossline:icons.crosshair,infoline:icons.trend,
+ trendangle:icons.trend,regression:icons.channel,flattop:icons.channel,
+ disjoint:icons.channel,fibchannel:icons.fib,fibtime:icons.fib,fibfan:icons.fib,
+ fibarc:icons.fib,fibspiral:icons.fib,fibcircle:icons.ellipse,fibwedge:icons.fib,
+ gannbox:icons.rect,gannsquare:icons.rect,gannfan:icons.pitchfork,xabcd:icons.line,
+ cypher:icons.line,headshoulders:icons.line,abcd:icons.line,trianglepattern:icons.triangle,
+ threedrives:icons.line,elliott:icons.line,cyclic:icons.vline,timecycles:icons.ellipse,
+ sine:icons.line,rotrect:icons.rect,path:icons.line,circle:icons.ellipse,
+ polyline:icons.line,arc:icons.ellipse,curve:icons.line,doublecurve:icons.line,
+ arrowmarker:icons.arrow,arrowup:icons.arrow,arrowdown:icons.arrow,note:icons.text,
+ pricenote:icons.pricellabel,pin:icons.pricellabel,callout:icons.text,
+ comment:icons.text,signpost:icons.text,flag:icons.pricellabel,highlighter:icons.brush,longpos:icons.trend,shortpos:icons.trend,pricerange:icons.measure,daterange:icons.measure,datepricerange:icons.measure});
 export default function ToolIcon({name,size=28}:{name:Tool|string;size?:number}){
  return <svg width={size} height={size} viewBox="0 0 28 28" fill="none"
   stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
