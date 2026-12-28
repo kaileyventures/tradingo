@@ -4,7 +4,7 @@
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json", "cache-control": "public, max-age=1" },
+    headers: { "content-type": "application/json", "cache-control": "public, max-age=5" },
   });
 
 async function get(url: string) {
@@ -38,10 +38,14 @@ export const onRequestGet = async ({ request }: { request: Request }) => {
           `https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`));
       } catch { /* OKX below */ }
       const bar = interval.replace("h", "H").replace("d", "D").replace("w", "W");
-      const rows = (await get(
-        `https://www.okx.com/api/v5/market/candles?instId=${base}-USDT&bar=${bar}&limit=${Math.min(300, +limit)}`)).data ?? [];
-      // OKX: [ts,o,h,l,c,vol,...] newest first -> Binance kline shape, oldest first.
-      return json(rows.reverse().map((k: string[]) => [+k[0], k[1], k[2], k[3], k[4], k[5]]));
+      let rows: string[][] = [];
+      try { rows = (await get(
+        `https://www.okx.com/api/v5/market/candles?instId=${base}-USDT&bar=${bar}&limit=${Math.min(300, +limit)}`)).data ?? []; } catch { /* Coinbase below */ }
+      if (rows.length) return json(rows.reverse().map((k: string[]) => [+k[0], k[1], k[2], k[3], k[4], k[5]]));
+      const gran: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
+      const cb = await get(`https://api.exchange.coinbase.com/products/${base}-USD/candles?granularity=${gran[interval] ?? 3600}`);
+      // Coinbase: [time,low,high,open,close,vol] newest first.
+      return json(cb.reverse().map((k: number[]) => [k[0] * 1000, String(k[3]), String(k[2]), String(k[1]), String(k[4]), String(k[5])]));
     }
     return json({ error: "unknown path" }, 400);
   } catch (e) {

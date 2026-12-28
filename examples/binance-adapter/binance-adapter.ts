@@ -165,8 +165,8 @@ export async function exchangeCandles(req: CandleRequest): Promise<Candle[]> {
       const j = await fetchJson(`/api/candles?symbol=${req.symbol}&tf=${req.timeframe}&count=${Math.min(1000, req.limit ?? 1000)}`);
       const rows = (j.candles ?? []).map((k: {t:number;o:number;h:number;l:number;c:number;v:number}) => candle(k.t, k.o, k.h, k.l, k.c, k.v));
       if (rows.length) return rows;
-    } catch { /* Deriv/demo fallback */ }
-    return derivCandles("frx" + req.symbol, req);
+    } catch { return []; } // OANDA real only, never demo bars
+    return [];
   }
   const tf = req.timeframe, lim = Math.min(1000, req.limit ?? 1000);
   const tries: (() => Promise<Candle[]>)[] = [
@@ -179,19 +179,11 @@ export async function exchangeCandles(req: CandleRequest): Promise<Candle[]> {
     async () => (await fetchJson(`https://api.kucoin.com/api/v1/market/candles?type=${tf.replace("m", "min").replace("h", "hour").replace("d", "day").replace("w", "week")}&symbol=${base}-USDT`)).data.map((k: string[]) => candle(+k[0], k[1], k[3], k[4], k[2], k[5])).reverse(),
     async () => (await fetchJson(`https://api.bybit.com/v5/market/kline?category=spot&symbol=${base}USDT&interval=${tf === "1d" ? "D" : tf === "1w" ? "W" : (TF_SEC[tf] ?? 3600) / 60}&limit=${lim}`)).result.list.map((k: string[]) => candle(+k[0], k[1], k[2], k[3], k[4], k[5])).reverse(),
   ];
-  for (const t of tries) { try { const rows = (await t()).filter((c) => Number.isFinite(c.close)); if (rows.length) return rows; } catch { /* next */ } }
-  return [];
-}
-function derivCandles(symbol: string, req: CandleRequest): Promise<Candle[]> {
-  return new Promise((resolve) => {
-    const ws = new WebSocket("wss://ws.derivws.com/websockets/v3?app_id=1089");
-    const done = (rows: Candle[]) => { try { ws.close(); } catch { /* */ } resolve(rows); };
-    const timer = setTimeout(() => done([]), 8000);
-    ws.onopen = () => ws.send(JSON.stringify({ ticks_history: symbol, style: "candles", granularity: TF_SEC[req.timeframe] ?? 3600, count: Math.min(1000, req.limit ?? 1000), end: "latest" }));
-    ws.onmessage = (m) => { clearTimeout(timer); try { const j = JSON.parse(String(m.data));
-      done((j.candles ?? []).map((k: { epoch: number; open: number; high: number; low: number; close: number }) => candle(k.epoch, k.open, k.high, k.low, k.close, 0))); } catch { done([]); } };
-    ws.onerror = () => { clearTimeout(timer); done([]); };
-  });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    for (const t of tries) { try { const rows = (await t()).filter((c) => Number.isFinite(c.close) && c.close > 0); if (rows.length) return rows; } catch { /* next */ } }
+    await new Promise((r) => setTimeout(r, 1200));
+  }
+  return []; // empty/loading, never demo seeded bars
 }
 
 export function createBinanceMarketData(options: BinanceOptions = {}): MarketDataSource {
@@ -210,20 +202,16 @@ export function createBinanceMarketData(options: BinanceOptions = {}): MarketDat
   // Watchlist prices come only from tick events; the bookTicker socket is
   // unreliable from some networks, so poll quotes and emit ticks too.
   const pollQuotes = async () => {
-    await Promise.all(names.map(async (name) => {
+    for (const name of names) {
       try {
         const pair = toBinancePair(name);
-        if (!pair) return;
+        if (!pair) continue;
         let bid = 0, ask = 0;
         if (pair.startsWith("oanda:")) {
           try {
             const j = await fetchJson(`/api/candles?symbol=${name}&tf=1m&count=2`);
             bid = ask = +(j.candles?.[j.candles.length - 1]?.c ?? 0);
-          } catch { /* Deriv below */ }
-          if (!bid) {
-            const rows = await derivCandles("frx" + name, { symbol: name, timeframe: "1m", limit: 2 });
-            bid = ask = rows[rows.length - 1]?.close ?? 0;
-          }
+          } catch { /* keep last */ }
         } else {
           try {
             const d = await fetchJson(`/api/binance?path=ticker/bookTicker&symbol=${pair}`);
@@ -237,7 +225,7 @@ export function createBinanceMarketData(options: BinanceOptions = {}): MarketDat
         }
         if (bid > 0 && ask > 0) emit({ type: "tick", symbol: name, bid, ask, timestamp: Date.now() });
       } catch { /* keep last price */ }
-    }));
+    }
   };
 
   const setState = (next: ConnectionState) => {
@@ -331,15 +319,13 @@ export function createBinanceMarketData(options: BinanceOptions = {}): MarketDat
       const quote = (bid: number, ask: number): Quote | null =>
         bid > 0 && ask > 0 ? { symbol, bid, ask, timestamp: Date.now() } : null;
       if (pair.startsWith("oanda:")) {
-        // Forex/indices: last close from OANDA proxy, else Deriv, else demo.
+        // Forex/indices: OANDA proxy only.
         try {
           const j = await fetchJson(`/api/candles?symbol=${symbol}&tf=1m&count=2`);
           const last = j.candles?.[j.candles.length - 1];
           if (last?.c) return quote(+last.c, +last.c);
         } catch { /* fall through */ }
-        const rows = await derivCandles("frx" + symbol, { symbol, timeframe: "1m", limit: 2 });
-        const last = rows[rows.length - 1];
-        return last ? quote(last.close, last.close) : null;
+        return null;
       }
       const base = symbol.replace(/USD$/, "");
       const tries: (() => Promise<Quote | null>)[] = [
@@ -413,26 +399,9 @@ export async function createBinancePaperAdapter(
     engine.mark(event.symbol, (event.bid + event.ask) / 2);
   });
 
-  const demo = paper.marketData;
-  const withFallback: MarketDataSource = {
-    ...marketData,
-    getCandles: async (request) => {
-      try {
-        const rows = await marketData.getCandles(request);
-        if (rows.length) return rows;
-        throw new Error("empty");
-      } catch {
-        return demo.getCandles(request);
-      }
-    },
-    getQuote: async (symbol) => {
-      try {
-        return (await marketData.getQuote(symbol)) ?? demo.getQuote(symbol);
-      } catch {
-        return demo.getQuote(symbol);
-      }
-    },
-  };
+  // Real feed only: demo seeded bars mixed with a live quote made a fake
+  // drop line. Empty history shows loading, never demo.
+  const withFallback: MarketDataSource = marketData;
 
   return {
     name: "binance-paper",
