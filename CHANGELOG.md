@@ -10,6 +10,7 @@
 - Real data only: demo seeded bars no longer mix with live quotes (fake BTC drop line), crypto history retries real exchanges, forex/indices OANDA only, quote polling sequential so ADAUSD price shows.
 
 ### Added
+- Favourite bar items can be dragged to reorder, order saved; bar corners small 8px radius instead of full pill.
 - Drawing toolbar docked in page layout instead of floating over chart, hide/show toggle at bottom, collapsed strip to reopen, choice saved.
 - Remaining tools: Text and Notes (Table, Comment, Price label, Signpost, Flag mark), Content (Image, Post, Idea), emoji/sticker/icon picker placing on chart, stay-in-drawing-mode pencil in bottom rail with magnet, lock, hide, delete.
 - Drawing flyouts by exact sections: Lines/Channels/Pitchforks, Fibonacci/Gann, Chart Patterns/Elliott Waves/Cycles, Forecasting/Volume-Based/Measurers, Brushes/Arrows/Shapes, with Schiff pitchforks, Pitchfan, Gann square fixed, Elliott variants, position forecast, bars pattern, ghost feed, sector, anchored VWAP and volume profiles, arrow marker, shortcuts and star favourites.
