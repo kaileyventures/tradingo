@@ -57,7 +57,7 @@ const PAIR_TO_SYMBOL = new Map(
 );
 
 /** OpenCharts timeframes happen to match Binance's interval strings. */
-const INTERVALS = new Set(["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"]);
+const INTERVALS = new Set(["1s","1m","3m","5m","15m","30m","1h","2h","4h","6h","8h","12h","1d","3d","1w","1M"]);
 
 // ── Pure helpers (exported for tests) ─────────────────────
 
@@ -148,7 +148,20 @@ export interface BinanceOptions {
 }
 
 
-const TF_SEC: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400, "1w": 604800 };
+const TF_SEC: Record<string, number> = { "1s":1,"5s":5,"15s":15,"30s":30,"1m":60,"3m":180,"5m":300,"15m":900,"30m":1800,"45m":2700,"1h":3600,"2h":7200,"3h":10800,"4h":14400,"6h":21600,"8h":28800,"12h":43200,"1d":86400,"3d":259200,"1w":604800,"1M":2592000,"3M":7776000,"6M":15552000,"12M":31536000 };
+// Timeframes no exchange serves directly: aggregate real base bars, never invent.
+const AGG: Record<string,{base:string;factor:number}> = {
+  "5s":{base:"1s",factor:5},"15s":{base:"1s",factor:15},"30s":{base:"1s",factor:30},
+  "45m":{base:"15m",factor:3},"3h":{base:"1h",factor:3},
+  "3M":{base:"1M",factor:3},"6M":{base:"1M",factor:6},"12M":{base:"1M",factor:12},
+};
+function aggregate(rows:Candle[],tf:string):Candle[]{
+  const sec=TF_SEC[tf] ?? 60; const out=new Map<number,Candle>();
+  for(const r of rows){ const t=Math.floor(r.time/sec)*sec; const c=out.get(t);
+    if(!c) out.set(t,{...r,time:t});
+    else { c.high=Math.max(c.high,r.high); c.low=Math.min(c.low,r.low); c.close=r.close; c.volume=(c.volume||0)+(r.volume||0); } }
+  return [...out.values()].sort((a,b)=>a.time-b.time);
+}
 async function fetchJson(url: string) {
   const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(String(r.status));
@@ -161,26 +174,29 @@ export async function exchangeCandles(req: CandleRequest): Promise<Candle[]> {
   const base = req.symbol.replace(/USD$/, "");
   const pair = SYMBOL_MAP[req.symbol]?.pair;
   if (pair?.startsWith("oanda:")) {
+    if (req.timeframe.endsWith("s")) return []; // OANDA has no seconds bars, honest empty
+    const agg = AGG[req.timeframe];
     try {
-      const j = await fetchJson(`/api/candles?symbol=${req.symbol}&tf=${req.timeframe}&count=${Math.min(1000, req.limit ?? 1000)}`);
+      const j = await fetchJson(`/api/candles?symbol=${req.symbol}&tf=${agg?.base ?? req.timeframe}&count=${Math.min(1000, (req.limit ?? 1000) * (agg?.factor ?? 1))}`);
       const rows = (j.candles ?? []).map((k: {t:number;o:number;h:number;l:number;c:number;v:number}) => candle(k.t, k.o, k.h, k.l, k.c, k.v));
-      if (rows.length) return rows;
+      if (rows.length) return agg ? aggregate(rows, req.timeframe) : rows;
     } catch { return []; } // OANDA real only, never demo bars
     return [];
   }
-  const tf = req.timeframe, lim = Math.min(1000, req.limit ?? 1000);
+  const agg = AGG[req.timeframe];
+  const tf = agg?.base ?? req.timeframe, lim = Math.min(1000, (req.limit ?? 1000) * (agg?.factor ?? 1));
   const tries: (() => Promise<Candle[]>)[] = [
     async () => (await fetchJson(`/api/binance?path=klines&symbol=${base}USDT&interval=${tf}&limit=${lim}`)).map((k: BinanceKline) => klineToCandle(k)),
     async () => (await fetchJson(`https://data-api.binance.vision/api/v3/klines?symbol=${base}USDT&interval=${tf}&limit=${lim}`)).map((k: BinanceKline) => klineToCandle(k)),
-    async () => (await fetchJson(`https://www.okx.com/api/v5/market/candles?instId=${base}-USDT&bar=${tf.replace("m", "m").replace("h", "H").replace("d", "D").replace("w", "W")}&limit=${Math.min(300, lim)}`)).data.map((k: string[]) => candle(+k[0], k[1], k[2], k[3], k[4], k[5])).reverse(),
+    async () => (await fetchJson(`https://www.okx.com/api/v5/market/candles?instId=${base}-USDT&bar=${tf==="1M"?"1M":tf.replace("h","H").replace("d","D").replace("w","W")}&limit=${Math.min(300, lim)}`)).data.map((k: string[]) => candle(+k[0], k[1], k[2], k[3], k[4], k[5])).reverse(),
     async () => (await fetchJson(`https://api.exchange.coinbase.com/products/${base}-USD/candles?granularity=${TF_SEC[tf] ?? 3600}`)).map((k: number[]) => candle(k[0], k[3], k[2], k[1], k[4], k[5])).reverse(),
     async () => { const j = await fetchJson(`https://api.kraken.com/0/public/OHLC?pair=${base === "BTC" ? "XBT" : base}USD&interval=${(TF_SEC[tf] ?? 3600) / 60}`);
       const rows = Object.values(j.result).find(Array.isArray) as unknown[][]; return rows.map((k) => candle(+String(k[0]), k[1], k[2], k[3], k[4], k[6])); },
-    async () => (await fetchJson(`https://api.kucoin.com/api/v1/market/candles?type=${tf.replace("m", "min").replace("h", "hour").replace("d", "day").replace("w", "week")}&symbol=${base}-USDT`)).data.map((k: string[]) => candle(+k[0], k[1], k[3], k[4], k[2], k[5])).reverse(),
-    async () => (await fetchJson(`https://api.bybit.com/v5/market/kline?category=spot&symbol=${base}USDT&interval=${tf === "1d" ? "D" : tf === "1w" ? "W" : (TF_SEC[tf] ?? 3600) / 60}&limit=${lim}`)).result.list.map((k: string[]) => candle(+k[0], k[1], k[2], k[3], k[4], k[5])).reverse(),
+    async () => (await fetchJson(`https://api.kucoin.com/api/v1/market/candles?type=${tf.replace("m","min").replace("h","hour").replace("d","day").replace("w","week").replace("M","month")}&symbol=${base}-USDT`)).data.map((k: string[]) => candle(+k[0], k[1], k[3], k[4], k[2], k[5])).reverse(),
+    async () => (await fetchJson(`https://api.bybit.com/v5/market/kline?category=spot&symbol=${base}USDT&interval=${tf === "1d" ? "D" : tf === "1w" ? "W" : tf === "1M" ? "M" : (TF_SEC[tf] ?? 3600) / 60}&limit=${lim}`)).result.list.map((k: string[]) => candle(+k[0], k[1], k[2], k[3], k[4], k[5])).reverse(),
   ];
   for (let attempt = 0; attempt < 2; attempt++) {
-    for (const t of tries) { try { const rows = (await t()).filter((c) => Number.isFinite(c.close) && c.close > 0); if (rows.length) return rows; } catch { /* next */ } }
+    for (const t of tries) { try { const rows = (await t()).filter((c) => Number.isFinite(c.close) && c.close > 0); if (rows.length) return agg ? aggregate(rows, req.timeframe) : rows; } catch { /* next */ } }
     await new Promise((r) => setTimeout(r, 1200));
   }
   return []; // empty/loading, never demo seeded bars

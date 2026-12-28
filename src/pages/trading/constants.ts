@@ -1,6 +1,12 @@
 // ── Trading Page Constants ────────────────────────────────────────────────────
 
-export const TIMEFRAMES = ["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"] as const;
+export const TIMEFRAMES = ["1s","5s","15s","30s","1m","3m","5m","15m","30m","45m","1h","2h","3h","4h","6h","8h","12h","1d","3d","1w","1M","3M","6M","12M"] as const;
+export const TIMEFRAME_GROUPS: Array<{label:string; items:Timeframe[]}> = [
+  { label:"Seconds", items:["1s","5s","15s","30s"] },
+  { label:"Minutes", items:["1m","3m","5m","15m","30m","45m"] },
+  { label:"Hours", items:["1h","2h","3h","4h","6h","8h","12h"] },
+  { label:"Days", items:["1d","3d","1w","1M","3M","6M","12M"] },
+];
 export type Timeframe = (typeof TIMEFRAMES)[number];
 
 /**
@@ -240,15 +246,12 @@ export const DRAWING_COLORS = [
 export const DRAWING_WIDTHS = [1, 2, 3, 4] as const;
 
 /** Timeframe interval in milliseconds */
+const M=60_000,H=60*M,D=24*H;
 export const TF_INTERVAL_MS: Record<Timeframe, number> = {
-  "1m": 60_000,
-  "5m": 5 * 60_000,
-  "15m": 15 * 60_000,
-  "30m": 30 * 60_000,
-  "1h": 60 * 60_000,
-  "4h": 4 * 60 * 60_000,
-  "1d": 24 * 60 * 60_000,
-  "1w": 7 * 24 * 60 * 60_000,
+  "1s":1000,"5s":5000,"15s":15000,"30s":30000,
+  "1m":M,"3m":3*M,"5m":5*M,"15m":15*M,"30m":30*M,"45m":45*M,
+  "1h":H,"2h":2*H,"3h":3*H,"4h":4*H,"6h":6*H,"8h":8*H,"12h":12*H,
+  "1d":D,"3d":3*D,"1w":7*D,"1M":30*D,"3M":90*D,"6M":180*D,"12M":365*D,
 };
 
 export const KNOWN_CURRENCIES = [

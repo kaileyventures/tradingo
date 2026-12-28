@@ -44,7 +44,7 @@ import {
   type DrawingTool,
   type MagnetMode,
   REPLAY_ENABLED,
-  TIMEFRAMES,
+  TIMEFRAME_GROUPS,
   type Timeframe,
 } from "./constants.ts";
 import { ChartTemplatesMenu } from "./ChartTemplatesMenu.tsx";
@@ -138,6 +138,7 @@ export function ChartToolbar({
   onToggleStayInDrawingMode,
 }: ChartToolbarProps) {
   const [showSymbolSearch, setShowSymbolSearch] = useState(false);
+  const [showTfMenu, setShowTfMenu] = useState(false);
   const [symbolFilter, setSymbolFilter] = useState("");
 
   const filteredSymbols = symbols.filter(
@@ -154,7 +155,7 @@ export function ChartToolbar({
     : "--";
 
   return (
-    <div className="flex h-10 items-center gap-1 px-2 border-b border-border bg-card text-[13px] shrink-0 overflow-x-auto md:overflow-visible flex-nowrap no-scrollbar">
+    <div className="flex h-11 items-center gap-1 px-2 border-b border-[#2a2e39] bg-[#131722] text-[13px] shrink-0 overflow-x-auto md:overflow-visible flex-nowrap no-scrollbar">
       <img src="/logo.svg" alt="Tradingo" className="h-6 w-6 shrink-0 rounded" />
       {/* Symbol Selector — TradingView style */}
       <div className="relative shrink-0">
@@ -289,25 +290,34 @@ export function ChartToolbar({
         </div>
       )}
 
-      {/* Timeframe Selector — locked to 1m while a replay session is active */}
-      <div className="flex items-center gap-0.5 ml-1 shrink-0">
-        {TIMEFRAMES.map((tf) => (
-          <button
-            key={tf}
-            onClick={() => onTimeframeChange(tf)}
-            disabled={isReplaying}
-            title={isReplaying ? "Timeframe is fixed to 1m during replay" : undefined}
-            className={cn(
-              "px-2 py-1 rounded-md text-xs font-medium transition-all",
-              tf === timeframe
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "hover:bg-secondary/80 text-muted-foreground hover:text-foreground",
-              isReplaying && "opacity-40 cursor-default",
-            )}
-          >
-            {tf}
-          </button>
+      {/* Timeframes: quick row + grouped dropdown seconds to years */}
+      <div className="relative flex items-center gap-0.5 ml-1 shrink-0">
+        {(["1m","5m","15m","30m","1h","4h","1d","1w"] as Timeframe[]).map((tf) => (
+          <button key={tf} onClick={() => onTimeframeChange(tf)} disabled={isReplaying}
+            className={cn("px-2 py-1 rounded text-xs font-medium",
+              tf === timeframe ? "bg-[#2962ff] text-white" : "hover:bg-secondary/80 text-muted-foreground hover:text-foreground",
+              isReplaying && "opacity-40")}>{tf}</button>
         ))}
+        <button onClick={() => setShowTfMenu((v) => !v)} disabled={isReplaying} title="All timeframes"
+          className={cn("flex items-center gap-0.5 px-1.5 py-1 rounded text-xs font-medium hover:bg-secondary/80",
+            !["1m","5m","15m","30m","1h","4h","1d","1w"].includes(timeframe) && "bg-[#2962ff] text-white")}>
+          {!["1m","5m","15m","30m","1h","4h","1d","1w"].includes(timeframe) ? timeframe : ""}<ChevronDown className="h-3 w-3" />
+        </button>
+        {showTfMenu && (
+          <div className="absolute top-full left-0 z-50 mt-1 w-56 rounded-lg border border-border bg-card p-2 shadow-xl overflow-y-auto" style={{ maxHeight: Math.max(200, chartBottom() - 96) }}>
+            {TIMEFRAME_GROUPS.map((g) => (
+              <div key={g.label} className="mb-1.5">
+                <div className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{g.label}</div>
+                <div className="flex flex-wrap gap-0.5">
+                  {g.items.map((tf) => (
+                    <button key={tf} onClick={() => { onTimeframeChange(tf); setShowTfMenu(false); }}
+                      className={cn("px-2 py-1 rounded text-xs font-medium", tf === timeframe ? "bg-[#2962ff] text-white" : "hover:bg-secondary text-muted-foreground")}>{tf}</button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Session replay controls — disabled until the feature is QA'd */}

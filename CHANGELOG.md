@@ -3,6 +3,7 @@
 ## 2026-12-28
 
 ### Fixed
+- Favourite bar clamped above price/time borderline, never hides under collapsed bottom bar, drag and resize both clamp inside chart.
 - Cursor and crosshair no longer both stay highlighted, only the active one; Gann box crash fixed, missing useRef import in drawing overlay.
 - All flyout menus stay above the chart bottom borderline and never cross into the bottom panel: chart area clips overflow, drawing bar, tool rail, emoji, context and top bar menus clamp or flip upward at that line.
 - Drawing bar dropdowns open upward when the bar is near the bottom so they stay on screen, with rounded corners.
@@ -11,6 +12,7 @@
 - Real data only: demo seeded bars no longer mix with live quotes (fake BTC drop line), crypto history retries real exchanges, forex/indices OANDA only, quote polling sequential so ADAUSD price shows.
 
 ### Added
+- All timeframes seconds to years in grouped dropdown (1s-12M), quick row stays clean; direct exchange bars where available, real base bars aggregated for 5s/15s/30s/45m/3h/3M/6M/12M, OANDA seconds honestly empty. Official logo PWA icons regenerated, top bar clean solid dark.
 - Favourite bar smooth pointer drag like an app, item follows cursor and others shift animated, solid bar colour; News moved to right sidebar tab with real calendar events, floating News box over chart removed; AUTO button bottom right auto fits price scale to visible candles.
 - Favourite bar items can be dragged to reorder, order saved; bar corners small 8px radius instead of full pill.
 - Drawing toolbar docked in page layout instead of floating over chart, hide/show toggle at bottom, collapsed strip to reopen, choice saved.

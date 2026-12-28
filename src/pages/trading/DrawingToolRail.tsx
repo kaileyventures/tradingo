@@ -1,6 +1,5 @@
 import { Activity, Flag, Image, Lightbulb, Pencil, Smile, Table, AlignJustify, AlignStartHorizontal, ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpRight, AudioWaveform, Brush, ChartLine, Circle, Clock, Crosshair, Equal, Expand, Eye, EyeOff, Fan, GitFork, Grid3x3, GripVertical, Highlighter, Info, Layers, Layers3, Lock, Magnet, MessageSquare, Minus, Mountain, MousePointer2, MoveHorizontal, MoveRight, MoveUpRight, MoveVertical, Pin, Rainbow, Repeat, Route, Rows3, Ruler, Shell, Slice, Spline, Square, SquareDashed, Star, StickyNote, Tag, Trash2, TrendingUp, Triangle, Type, Unlock, Waves, Waypoints, type LucideIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { useDragOffset } from "../../hooks/useDragOffset.ts";
 import { chartBottom, cn } from "../../lib/utils.ts";
 import type { DrawingLine, DrawingTool, MagnetMode } from "./constants.ts";
 
@@ -254,7 +253,41 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
     window.addEventListener("pointerup", up);
   };
   const ref = useRef<HTMLDivElement>(null);
-  const favDrag = useDragOffset();
+  // Favourite bar drag, clamped above price/time borderline, never under bottom panel
+  const [favOffset, setFavOffset] = useState({ x: 0, y: 0 });
+  const favRef = useRef<HTMLDivElement>(null);
+  const clampFav = () => {
+    const el = favRef.current, area = document.querySelector("[data-chart-area]");
+    if (!el || !area) return;
+    const r = el.getBoundingClientRect(), a = area.getBoundingClientRect();
+    const dx = r.left < a.left + 56 ? a.left + 56 - r.left : r.right > a.right - 8 ? a.right - 8 - r.right : 0;
+    const dy = r.top < a.top + 8 ? a.top + 8 - r.top : r.bottom > a.bottom - 36 ? a.bottom - 36 - r.bottom : 0;
+    if (dx || dy) setFavOffset((o) => ({ x: o.x + dx, y: o.y + dy }));
+  };
+  useLayoutEffect(() => { clampFav(); });
+  useEffect(() => {
+    const area = document.querySelector("[data-chart-area]");
+    if (!area) return;
+    const ro = new ResizeObserver(() => clampFav());
+    ro.observe(area); return () => ro.disconnect();
+  }, []);
+  const favDrag = {
+    style: { transform: `translate(calc(-50% + ${favOffset.x}px), ${favOffset.y}px)` },
+    onPointerDown: (e: ReactPointerEvent) => {
+      const el = favRef.current, area = document.querySelector("[data-chart-area]");
+      if (!el || !area) return;
+      const r = el.getBoundingClientRect(), a = area.getBoundingClientRect();
+      const sx = e.clientX, sy = e.clientY, base = { ...favOffset };
+      const minX = base.x - (r.left - (a.left + 56)), maxX = base.x + ((a.right - 8) - r.right);
+      const minY = base.y - (r.top - (a.top + 8)), maxY = base.y + ((a.bottom - 36) - r.bottom);
+      const move = (ev: PointerEvent) => setFavOffset({
+        x: Math.max(minX, Math.min(maxX, base.x + ev.clientX - sx)),
+        y: Math.max(minY, Math.min(maxY, base.y + ev.clientY - sy)),
+      });
+      const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+      window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+    },
+  };
 
   useEffect(() => {
     if (!openGroup) return;
@@ -284,8 +317,8 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
   return (
     <>
       {favMetas.length > 0 && (
-        <div style={favDrag.style}
-          className={cn("absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-[8px] border border-white/10 bg-[#1e222d] p-1 shadow-2xl",
+        <div ref={favRef} style={favDrag.style}
+          className={cn("absolute bottom-10 left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-[8px] border border-white/10 bg-[#1e222d] p-1 shadow-2xl",
             favVertical && "flex-col")}>
           <div onPointerDown={favDrag.onPointerDown}
             onDoubleClick={() => { const v = !favVertical; setFavVertical(v); try { localStorage.setItem("tradingo:fav-vertical", v ? "1" : "0"); } catch { /* ignore */ } }}
