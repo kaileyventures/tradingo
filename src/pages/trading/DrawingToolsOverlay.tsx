@@ -171,14 +171,21 @@ export function DrawingFloatingToolbar({
   const patch = (p: Partial<DrawingLine>) => onUpdate({ ...drawing, ...p });
   const drag = useDragOffset();
   const [panel, setPanel] = useState<string | null>(null);
-  const toggle = (name: string) => setPanel((o) => (o === name ? null : name));
+  const [popUp, setPopUp] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+  const toggle = (name: string) => {
+    const r = barRef.current?.getBoundingClientRect();
+    if (r) setPopUp(window.innerHeight - r.bottom < 240);
+    setPanel((o) => (o === name ? null : name));
+  };
   const templates = getTemplates();
   const width = drawing.width ?? 2;
-  const pop = "absolute left-1/2 top-full z-30 mt-1 -translate-x-1/2 rounded-md border border-border bg-[#1e222d] p-2 shadow-xl";
+  const pop = cn("absolute left-1/2 z-30 -translate-x-1/2 rounded-lg border border-border bg-[#1e222d] p-2 shadow-xl",
+    popUp ? "bottom-full mb-1" : "top-full mt-1");
   return (
     <div className="absolute left-1/2 top-2 z-20 -translate-x-1/2">
-      <div style={drag.style}
-        className="relative flex items-center gap-0.5 rounded-md border border-white/10 bg-[#1e222d]/95 px-1.5 py-1 shadow-2xl">
+      <div ref={barRef} style={drag.style}
+        className="relative flex items-center gap-0.5 rounded-lg border border-white/10 bg-[#1e222d]/95 px-1.5 py-1 shadow-2xl">
         <div onPointerDown={drag.onPointerDown} title="Drag to move"
           className="flex cursor-move items-center px-0.5 text-muted-foreground/70 hover:text-foreground">
           <GripVertical className="h-4 w-4" />
