@@ -7,5 +7,5 @@ export function chooseAdapter(env: {
 }): AdapterChoice {
   const explicit = env.VITE_ADAPTER?.trim().toLowerCase();
   if (explicit === "hyperliquid" || explicit === "binance" || explicit === "okx" || explicit === "demo") return explicit;
-  return env.VITE_HL_BUILDER_ADDRESS?.trim() ? "hyperliquid" : "demo";
+  return env.VITE_HL_BUILDER_ADDRESS?.trim() ? "hyperliquid" : "binance";
 }
