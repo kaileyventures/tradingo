@@ -1,5 +1,5 @@
 import type{Bar}from '../feed/exchanges';
-export interface Indicators{ema:boolean;rsi:boolean;ict:boolean;killzones:boolean;bosob?:boolean}
+export interface Indicators{ema:boolean;rsi:boolean;ict:boolean;killzones:boolean;bosob?:boolean;volume?:boolean;macd?:boolean}
 export function ema(bars:Bar[],n=20):(number|null)[]{const k=2/(n+1);let prev:number|null=null;
  return bars.map((b,i)=>{if(i<n-1)return null;prev=prev===null?bars.slice(0,n).reduce((s,x)=>s+x.close,0)/n:b.close*k+prev*(1-k);return prev})}
 export function rsi(bars:Bar[],n=14):(number|null)[]{const out:(number|null)[]=bars.map(()=>null);
@@ -45,3 +45,10 @@ export const KILLZONES:[string,number,number,string][]=[
  ['NY PM',13.5,16,'rgba(233,30,99,']];
 export function nyHour(t:number):number{const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'numeric',hour12:false}).formatToParts(new Date(t));
  const h=+p.find(x=>x.type==='hour')!.value%24,m=+p.find(x=>x.type==='minute')!.value;return h+m/60}
+export function macd(bars:Bar[]){const fast=ema(bars,12),slow=ema(bars,26);
+ const line=bars.map((_,i)=>fast[i]!==null&&slow[i]!==null?fast[i]!-slow[i]!:null);
+ const vals=line.filter((v):v is number=>v!==null);
+ const sigRaw=ema(vals.map(v=>({close:v}as Bar)),9);
+ let j=-1;const signal=line.map(v=>v===null?null:sigRaw[++j]);
+ const hist=line.map((v,i)=>v!==null&&signal[i]!==null?v-signal[i]!:null);
+ return{line,signal,hist}}
