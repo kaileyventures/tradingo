@@ -2,7 +2,8 @@ import{useEffect,useRef,useState}from 'react';
 import type{Bar}from '../feed/exchanges';
 import{THEMES,type ChartTheme}from './theme';
 import{FIB,FIBEXT,TOOL_POINTS,type Drawing,type Pt,type Tool}from '../drawing/types';
-import{ema,rsi,swings,ictZones,nyHour,type Indicators}from '../indicators/calc';
+import{ema,rsi,macd,swings,ictZones,nyHour,type Indicators}from '../indicators/calc';
+import{bosOb}from '../indicators/bosOb';
 import{hexA,inSession,type IctSettings,type KillzoneSettings}from '../indicators/settings';
 import{resSeconds}from '../feed/fold';
 interface Props{bars:Bar[];theme:ChartTheme;kind:'candles'|'line';res:string;tool:Tool;magnet:boolean;
@@ -42,17 +43,19 @@ export default function ChartCanvas(p:Props){
    cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
    const ctx=cv.getContext('2d')!;ctx.setTransform(dpr,0,0,dpr,0,0);
    const c=THEMES[p.theme];ctx.fillStyle=c.bg;ctx.fillRect(0,0,W,H);
-   const plotW=W-AXIS,plotH=H-TIMEH-(p.ind.rsi?70:0);
+   const plotW=W-AXIS,plotH=H-TIMEH-(p.ind.rsi?70:0)-(p.ind.macd?70:0);
    if(!p.bars.length){drawMark(ctx,14,plotH-44,30,p.theme==='dark');
     ctx.fillStyle=c.muted;ctx.font='14px system-ui';ctx.textAlign='center';
     ctx.fillText(p.status||'No data from this source',W/2,H/2);return}
-   const end=Math.max(1,p.bars.length-view.offset),start=Math.max(0,end-view.count);
+   const pad=Math.max(4,view.count*0.08);
+   const endF=p.bars.length-view.offset+pad,startF=endF-view.count;
+   const start=Math.max(0,Math.floor(startF)),end=Math.min(p.bars.length,Math.ceil(endF));
    const vis=p.bars.slice(start,end);if(!vis.length)return;
    let hi=Math.max(...vis.map(b=>b.high)),lo=Math.min(...vis.map(b=>b.low));
    const mid=(hi+lo)/2,half=(hi-lo)/2/view.scale||1;hi=mid+half+view.shift;lo=mid-half+view.shift;
    const y=(price:number)=>{if(p.log&&price>0&&lo>0)return plotH-(Math.log(price)-Math.log(lo))/(Math.log(hi)-Math.log(lo))*plotH;
     return plotH-(price-lo)/(hi-lo)*plotH};
-   const step=plotW/Math.max(vis.length,1),x=(i:number)=>(i-start+0.5)*step;
+   const step=plotW/Math.max(view.count,1),x=(i:number)=>(i-startF+0.5)*step;
    // killzones behind candles: full height = low tint + name heading at top of the column,
    // session high-low = colour only between H/L with the name inside the box
    const kzHeadings:{name:string;color:string;x0:number;w:number}[]=[];
@@ -80,7 +83,9 @@ export default function ChartCanvas(p:Props){
      if(z!==cur||gap){flush(i);cur=z;from=i}});flush(vis.length)}
    // grid + axes
    ctx.font='11px system-ui';
-   for(let i=0;i<=6;i++){const price=lo+(hi-lo)*i/6,yy=y(price);
+   const rawStep=(hi-lo)/6,mag=Math.pow(10,Math.floor(Math.log10(rawStep||1)));
+   const tickStep=[1,2,2.5,5,10].map(m=>m*mag).find(v=>v>=rawStep)||10*mag;
+   for(let price=Math.ceil(lo/tickStep)*tickStep;price<=hi;price+=tickStep){const yy=y(price);
     ctx.strokeStyle=c.grid;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(plotW,yy);ctx.stroke();
     ctx.fillStyle=c.muted;ctx.textAlign='left';ctx.fillText(fmtPrice(price),plotW+6,yy+4)}
    const tickEvery=Math.max(1,Math.floor(vis.length/6));
@@ -100,6 +105,10 @@ export default function ChartCanvas(p:Props){
      ctx.strokeRect(x0,y(z.top),w,y(z.bottom)-y(z.top))}
     if(p.ict.labels){ctx.fillStyle=hexA(st.textColor,st.textOpacity);ctx.textAlign='left';
      ctx.font='bold '+st.textSize+'px system-ui';ctx.fillText(z.label,x0+3,y(z.top)+st.textSize+2)}}
+   if(p.ind.volume){const vmax=Math.max(...vis.map(b=>b.volume||0),1);
+    vis.forEach((b,i)=>{const xx=x(start+i),h=(b.volume||0)/vmax*plotH*0.18;
+     ctx.fillStyle=b.close>=b.open?'rgba(38,198,218,0.35)':'rgba(233,30,99,0.35)';
+     ctx.fillRect(xx-step*0.34,plotH-h,Math.max(1,step*0.68),h)})}
    // candles bot colours
    if(p.kind==='line'){ctx.strokeStyle=c.up;ctx.lineWidth=1.6;ctx.beginPath();
     vis.forEach((b,i)=>{const xx=x(start+i),yy=y(b.close);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)});ctx.stroke()}
@@ -118,6 +127,24 @@ export default function ChartCanvas(p:Props){
     ctx.font='10px system-ui';ctx.textAlign='center';
     for(const s of sw){ctx.fillStyle=s.high?c.down:c.up;
      ctx.fillText(s.label,x(s.idx),y(s.price)+(s.high?-6:14))}}
+   if(p.ind.bosob){const{breaks,boxes}=bosOb(p.bars);
+    for(const z of boxes.slice(-8)){
+     if(z.end<start||z.idx>end)continue;
+     const col=z.dir>0?'76,175,80':'244,67,54';
+     const x0=x(Math.max(z.idx,start))-step/2;
+     const x1=x(Math.min(z.end>=p.bars.length-1?z.end+15:z.end,end))+step/2;
+     ctx.fillStyle=`rgba(${col},0.2)`;ctx.fillRect(x0,y(z.top),x1-x0,y(z.bottom)-y(z.top));
+     ctx.strokeStyle=`rgba(${col},0.8)`;ctx.lineWidth=1;
+     ctx.strokeRect(x0,y(z.top),x1-x0,y(z.bottom)-y(z.top));
+     ctx.fillStyle=`rgb(${col})`;ctx.font='bold 11px system-ui';ctx.textAlign='right';
+     ctx.fillText(z.name,x1-4,(y(z.top)+y(z.bottom))/2+4)}
+    ctx.font='bold 11px system-ui';ctx.textAlign='center';
+    for(const br of breaks.slice(-6)){
+     if(br.barIdx<start||br.pivotIdx>end)continue;
+     const col=br.kind==='BOS'?(br.dir>0?'#4caf50':'#f44336'):(br.dir>0?'#26c6da':'#ff9100');
+     ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();
+     ctx.moveTo(x(br.pivotIdx),y(br.price));ctx.lineTo(x(br.barIdx),y(br.price));ctx.stroke();
+     ctx.fillStyle=col;ctx.fillText(br.kind,(x(br.pivotIdx)+x(br.barIdx))/2,y(br.price)-6)}}
    // full-height killzone headings: session name at the top of its column, in the
    // session colour on a soft pill so it stays readable over grid and candles
    for(const h of kzHeadings){ctx.font='bold 11px system-ui';
@@ -243,23 +270,43 @@ export default function ChartCanvas(p:Props){
     ctx.strokeStyle='#b388ff';ctx.beginPath();let started=false;
     vis.forEach((b,i)=>{const v=r[start+i];if(v===null)return;const xx=x(start+i),yy=ry+70-v/100*70;
      started?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);started=true});ctx.stroke()}
-   if(hover){ctx.strokeStyle=c.muted;ctx.setLineDash([4,4]);
-    ctx.beginPath();ctx.moveTo(hover.x,0);ctx.lineTo(hover.x,plotH);ctx.stroke();
+   if(p.ind.macd){const m=macd(p.bars),my=H-TIMEH-70-(p.ind.rsi?70:0);
+    ctx.strokeStyle=c.border;ctx.strokeRect(0,my,plotW,70);
+    ctx.fillStyle=c.muted;ctx.textAlign='left';ctx.fillText('MACD 12 26 9',6,my+14);
+    const vals=vis.flatMap((_,i)=>[m.line[start+i],m.signal[start+i],m.hist[start+i]])
+     .filter((v):v is number=>v!==null);
+    const mx2=Math.max(...vals.map(Math.abs),1e-9);
+    const yy=(v:number)=>my+35-v/mx2*30;
+    ctx.strokeStyle=c.grid;ctx.beginPath();ctx.moveTo(0,yy(0));ctx.lineTo(plotW,yy(0));ctx.stroke();
+    vis.forEach((b,i)=>{const v=m.hist[start+i];if(v===null)return;
+     ctx.fillStyle=v>=0?'rgba(38,198,218,0.6)':'rgba(233,30,99,0.6)';
+     ctx.fillRect(x(start+i)-step*0.3,Math.min(yy(v),yy(0)),Math.max(1,step*0.6),Math.abs(yy(v)-yy(0)))});
+    for(const[series,col]of[[m.line,'#42a5f5'],[m.signal,'#ff9100']]as const){
+     ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.beginPath();let started=false;
+     vis.forEach((b,i)=>{const v=series[start+i];if(v===null)return;
+      started?ctx.lineTo(x(start+i),yy(v)):ctx.moveTo(x(start+i),yy(v));started=true});ctx.stroke()}}
+   if(hover){const hx=x(p.bars.indexOf(hover.bar));
+    ctx.strokeStyle=c.muted;ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.moveTo(hx,0);ctx.lineTo(hx,plotH);ctx.stroke();
     ctx.beginPath();ctx.moveTo(0,hover.y);ctx.lineTo(plotW,hover.y);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle=c.panel2;ctx.fillRect(plotW+1,hover.y-10,AXIS-2,20);
-    ctx.fillStyle=c.text;ctx.textAlign='center';ctx.fillText(fmtPrice(priceAt(hover.y)),plotW+AXIS/2,hover.y+4)}
+    ctx.fillStyle=c.text;ctx.textAlign='center';ctx.fillText(fmtPrice(priceAt(hover.y)),plotW+AXIS/2,hover.y+4);
+    const tl=fmtTime(hover.bar.time,p.res);ctx.font='11px system-ui';
+    const tw=ctx.measureText(tl).width+16;
+    ctx.fillStyle=c.panel2;ctx.fillRect(Math.min(Math.max(hx-tw/2,0),plotW-tw),plotH+2,tw,20);
+    ctx.fillStyle=c.text;ctx.fillText(tl,Math.min(Math.max(hx,tw/2),plotW-tw/2),plotH+16)}
    // store geometry for pointer handlers
-   (cv as unknown as{__geo:unknown}).__geo={start,end,step,plotW,plotH,lo,hi,vis};
+   (cv as unknown as{__geo:unknown}).__geo={start,end,startF,step,plotW,plotH,lo,hi,vis};
   };
   draw();const ro=new ResizeObserver(draw);ro.observe(box);return()=>ro.disconnect()});
- const geo=()=>((ref.current as unknown as{__geo:{start:number;end:number;step:number;plotW:number;plotH:number;lo:number;hi:number;vis:Bar[]}})?.__geo);
+ const geo=()=>((ref.current as unknown as{__geo:{start:number;end:number;startF:number;step:number;plotW:number;plotH:number;lo:number;hi:number;vis:Bar[]}})?.__geo);
  const pointAt=(e:React.PointerEvent):{pt:Pt;bar:Bar;x:number;y:number}|null=>{
   const g=geo(),box=wrap.current;if(!g||!box||!p.bars.length)return null;
   const r=box.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
-  const idx=Math.max(g.start,Math.min(g.end-1,g.start+Math.floor(mx/g.step)));
+  const idx=Math.max(0,Math.min(p.bars.length-1,Math.floor(g.startF+mx/g.step)));
   const bar=p.bars[idx];let price=g.lo+(g.plotH-my)/g.plotH*(g.hi-g.lo);
   const resMs=(resSeconds(p.res)||0)*1000;
-  const frac=mx/g.step-(idx-g.start)-0.5;
+  const frac=g.startF+mx/g.step-idx-0.5;
   const time=resMs?bar.time+frac*resMs:bar.time;
   if(p.magnet){const cand=[bar.open,bar.high,bar.low,bar.close];
    price=cand.reduce((best,v)=>Math.abs(v-price)<Math.abs(best-price)?v:best,cand[0])}
@@ -267,7 +314,8 @@ export default function ChartCanvas(p:Props){
  return <div className="chartwrap" ref={wrap}
   onPointerDown={e=>{pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});
    (e.target as Element).setPointerCapture?.(e.pointerId);
-   const g=geo();const mode=g&&e.clientX-wrap.current!.getBoundingClientRect().left>g.plotW?'axis':'pan';
+   const g=geo();const rect=wrap.current!.getBoundingClientRect();
+   const mode=g&&e.clientX-rect.left>g.plotW?'axis':g&&e.clientY-rect.top>g.plotH?'time':'pan';
    drag.current={x:e.clientX,y:e.clientY,mode,view,dist:0,priceDist:0};
    if(p.tool==='brush'&&!p.locked){const at=pointAt(e);if(at)setBrush([at.pt])}
    if(pointers.current.size===2){const pts=[...pointers.current.values()];
@@ -286,10 +334,11 @@ export default function ChartCanvas(p:Props){
      setView({...d.view,count:Math.max(10,Math.min(500,Math.round(d.view.count*d.dist/Math.max(dist,1)))),
       scale:Math.max(0.2,Math.min(8,d.view.scale*Math.max(pd,1)/Math.max(d.priceDist,1)))})}
    else if(d.mode==='axis'){setView({...d.view,scale:Math.max(0.2,Math.min(8,d.view.scale*Math.exp((d.y-e.clientY)/160)))})}
+   else if(d.mode==='time'){setView({...d.view,count:Math.max(10,Math.min(500,d.view.count*Math.exp((e.clientX-d.x)/220)))})}
    else if(p.tool==='cursor'){const g=geo();if(!g)return;
-     const barsMoved=Math.round((e.clientX-d.x)/g.step);
+     const barsMoved=(e.clientX-d.x)/g.step;
      const priceMoved=(e.clientY-d.y)/g.plotH*(g.hi-g.lo);
-     setView({...d.view,offset:Math.max(0,Math.min(p.bars.length-10,d.view.offset+barsMoved)),
+     setView({...d.view,offset:Math.max(-d.view.count*0.3,Math.min(p.bars.length-10,d.view.offset+barsMoved)),
       shift:d.view.shift+priceMoved})}}}
   onPointerUp={e=>{pointers.current.delete(e.pointerId);
    const moved=drag.current?Math.hypot(e.clientX-drag.current.x,e.clientY-drag.current.y):99;
@@ -321,5 +370,11 @@ export default function ChartCanvas(p:Props){
   onPointerLeave={()=>{setHover(null);p.onHover(null)}}
   onDoubleClick={e=>{const g=geo();if(g&&e.clientX-wrap.current!.getBoundingClientRect().left>g.plotW)
    setView(v=>({...v,scale:1,shift:0}))}}
-  onWheel={e=>{setView(v=>({...v,count:Math.max(10,Math.min(500,Math.round(v.count*(e.deltaY>0?1.12:0.89))))}))}}>
+  onWheel={e=>{const g=geo(),box=wrap.current;if(!g||!box)return;
+   const mx=e.clientX-box.getBoundingClientRect().left;
+   setView(v=>{const count=Math.max(10,Math.min(500,v.count*(e.deltaY>0?1.12:0.89)));
+    const anchorBar=g.startF+mx/g.step;
+    const pad=Math.max(4,count*0.08);
+    const endF=anchorBar+(count-mx/(g.plotW/count));
+    return{...v,count,offset:p.bars.length+pad-endF}})}}>
   <canvas ref={ref}/></div>}

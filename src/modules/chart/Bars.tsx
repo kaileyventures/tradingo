@@ -54,10 +54,10 @@ export function TopBar(p:TopProps){
    <div className="hits">{hits.map(h=><button key={h.full} onClick={()=>{p.onSymbol(h.full);setSearch(false)}}>
     <b>{h.symbol}</b><span>{h.desc}</span><em>{h.exchange}</em></button>)}
     {!hits.length&&<p className="muted">Nothing found</p>}</div></div>}
-  {menu==='ind'&&<div className="menupop indpop">{(['ema','rsi','ict','killzones']as const).map(k=>
+  {menu==='ind'&&<div className="menupop indpop">{(['ema','rsi','volume','macd','ict','killzones','bosob']as const).map(k=>
    <div className="indrow" key={k}><label><input type="checkbox" checked={p.ind[k]}
     onChange={e=>p.onInd({...p.ind,[k]:e.target.checked})}/>
-    {k==='ema'?'EMA 20':k==='rsi'?'RSI 14':k==='ict'?'ICT zones':'ICT killzones'}</label>
+    {k==='ema'?'EMA 20':k==='rsi'?'RSI 14':k==='ict'?'ICT zones':k==='bosob'?'BOS-OB':k==='volume'?'Volume':k==='macd'?'MACD':'ICT killzones'}</label>
    {(k==='ict'||k==='killzones')&&<button className="indgear" title="Settings"
      aria-label={(k==='ict'?'ICT zones':'ICT killzones')+' settings'}
      onClick={()=>{setMenu('');p.onIndSettings(k==='ict'?'ict':'kz')}}>
