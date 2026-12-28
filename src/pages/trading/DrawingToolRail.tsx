@@ -4,20 +4,112 @@ import { useDragOffset } from "../../hooks/useDragOffset.ts";
 import { cn } from "../../lib/utils.ts";
 import type { DrawingLine, DrawingTool, MagnetMode } from "./constants.ts";
 
-interface ToolMeta { tool: DrawingTool; icon: LucideIcon; label: string }
-interface ToolGroup { id: string; icon: LucideIcon; label: string; tools: ToolMeta[] }
+interface ToolMeta { tool: DrawingTool; icon: LucideIcon; label: string; shortcut?: string }
+interface ToolSection { label: string; tools: ToolMeta[] }
+interface ToolGroup { id: string; icon: LucideIcon; label: string; sections: ToolSection[] }
 
-// TradingView-style left rail: every tool grouped behind a flyout.
+// Left rail flyouts, sections exactly as the reference screenshots.
 const GROUPS: ToolGroup[] = [
-  { id: "lines", icon: TrendingUp, label: "Lines", tools: [{ tool: "trendline", icon: TrendingUp, label: "Trend Line" }, { tool: "ray", icon: MoveUpRight, label: "Ray" }, { tool: "infoline", icon: Info, label: "Info Line" }, { tool: "extended", icon: Spline, label: "Extended Line" }, { tool: "trendangle", icon: Triangle, label: "Trend Angle" }, { tool: "horizontal", icon: Minus, label: "Horizontal Line" }, { tool: "hray", icon: MoveRight, label: "Horizontal Ray" }, { tool: "vertical", icon: MoveVertical, label: "Vertical Line" }, { tool: "crossline", icon: Crosshair, label: "Crossline" }] },
-  { id: "channels", icon: Equal, label: "Channels", tools: [{ tool: "channel", icon: Equal, label: "Parallel Channel" }, { tool: "regression", icon: ChartLine, label: "Regression Trend" }, { tool: "flattop", icon: AlignStartHorizontal, label: "Flat Top/Bottom" }, { tool: "disjoint", icon: Rows3, label: "Disjoint Channel" }, { tool: "pitchfork", icon: GitFork, label: "Pitchfork" }] },
-  { id: "fib", icon: Layers, label: "Fibonacci", tools: [{ tool: "fibonacci", icon: Layers, label: "Fib Retracement" }, { tool: "fibextension", icon: Layers3, label: "Fib Extension" }, { tool: "fibchannel", icon: AlignJustify, label: "Fib Channel" }, { tool: "fibtime", icon: Clock, label: "Fib Time Zone" }, { tool: "fibfan", icon: Fan, label: "Fib Speed Fan" }, { tool: "fibarc", icon: Rainbow, label: "Fib Speed Arcs" }, { tool: "fibspiral", icon: Shell, label: "Fib Spiral" }, { tool: "fibcircle", icon: Circle, label: "Fib Circles" }, { tool: "fibwedge", icon: Slice, label: "Fib Wedge" }] },
-  { id: "gann", icon: Grid3x3, label: "Gann", tools: [{ tool: "gannbox", icon: Grid3x3, label: "Gann Box" }, { tool: "gannsquare", icon: Square, label: "Gann Square" }, { tool: "gannfan", icon: Fan, label: "Gann Fan" }] },
-  { id: "patterns", icon: Waypoints, label: "Patterns", tools: [{ tool: "xabcd", icon: Waypoints, label: "XABCD Pattern" }, { tool: "cypher", icon: Waypoints, label: "Cypher Pattern" }, { tool: "headshoulders", icon: Mountain, label: "Head and Shoulders" }, { tool: "abcd", icon: Waypoints, label: "ABCD Pattern" }, { tool: "trianglepattern", icon: Triangle, label: "Triangle Pattern" }, { tool: "threedrives", icon: Waves, label: "Three Drives" }, { tool: "elliott", icon: Activity, label: "Elliott Wave" }, { tool: "cyclic", icon: Repeat, label: "Cyclic Lines" }, { tool: "timecycles", icon: Clock, label: "Time Cycles" }, { tool: "sine", icon: AudioWaveform, label: "Sine Line" }] },
-  { id: "shapes", icon: Square, label: "Shapes", tools: [{ tool: "rectangle", icon: Square, label: "Rectangle" }, { tool: "rotrect", icon: SquareDashed, label: "Rotated Rectangle" }, { tool: "path", icon: Route, label: "Path" }, { tool: "circle", icon: Circle, label: "Circle" }, { tool: "ellipse", icon: Circle, label: "Ellipse" }, { tool: "polyline", icon: Spline, label: "Polyline" }, { tool: "triangle", icon: Triangle, label: "Triangle" }, { tool: "arc", icon: Rainbow, label: "Arc" }, { tool: "curve", icon: Spline, label: "Curve" }, { tool: "doublecurve", icon: Waves, label: "Double Curve" }, { tool: "arrow", icon: ArrowRight, label: "Arrow" }, { tool: "arrowup", icon: ArrowUp, label: "Arrow Up" }, { tool: "arrowdown", icon: ArrowDown, label: "Arrow Down" }] },
-  { id: "text", icon: Type, label: "Text", tools: [{ tool: "text", icon: Type, label: "Text" }, { tool: "note", icon: StickyNote, label: "Note" }, { tool: "pricenote", icon: Tag, label: "Price Note" }, { tool: "pin", icon: Pin, label: "Pin" }, { tool: "callout", icon: MessageSquare, label: "Callout" }] },
-  { id: "brush", icon: Brush, label: "Brush", tools: [{ tool: "brush", icon: Brush, label: "Brush" }, { tool: "highlighter", icon: Highlighter, label: "Highlighter" }] },
-  { id: "measure", icon: Ruler, label: "Measure and Forecast", tools: [{ tool: "measure", icon: Ruler, label: "Measure" }, { tool: "pricerange", icon: MoveVertical, label: "Price Range" }, { tool: "daterange", icon: MoveHorizontal, label: "Date Range" }, { tool: "datepricerange", icon: Expand, label: "Date and Price Range" }, { tool: "long-position", icon: ArrowUpRight, label: "Long Position" }, { tool: "short-position", icon: ArrowDownRight, label: "Short Position" }] },
+  { id: "lines", icon: TrendingUp, label: "Lines", sections: [
+    { label: "LINES", tools: [
+      { tool: "trendline", icon: TrendingUp, label: "Trendline", shortcut: "Alt + T" },
+      { tool: "ray", icon: MoveUpRight, label: "Ray" },
+      { tool: "infoline", icon: Info, label: "Info line" },
+      { tool: "extended", icon: Spline, label: "Extended line" },
+      { tool: "trendangle", icon: Triangle, label: "Trend angle" },
+      { tool: "horizontal", icon: Minus, label: "Horizontal line", shortcut: "Alt + H" },
+      { tool: "hray", icon: MoveRight, label: "Horizontal ray", shortcut: "Alt + J" },
+      { tool: "vertical", icon: MoveVertical, label: "Vertical line", shortcut: "Alt + V" },
+      { tool: "crossline", icon: Crosshair, label: "Crossline", shortcut: "Alt + C" }] },
+    { label: "CHANNELS", tools: [
+      { tool: "channel", icon: Equal, label: "Parallel channel" },
+      { tool: "regression", icon: ChartLine, label: "Regression trend" },
+      { tool: "flattop", icon: AlignStartHorizontal, label: "Flat top/bottom" },
+      { tool: "disjoint", icon: Rows3, label: "Disjoint channel" }] },
+    { label: "PITCHFORKS", tools: [
+      { tool: "pitchfork", icon: GitFork, label: "Pitchfork" },
+      { tool: "schiff", icon: GitFork, label: "Schiff pitchfork" },
+      { tool: "modifiedschiff", icon: GitFork, label: "Modified Schiff pitchfork" },
+      { tool: "insidepitchfork", icon: GitFork, label: "Inside pitchfork" }] }] },
+  { id: "fib", icon: Layers, label: "Fibonacci", sections: [
+    { label: "FIBONACCI", tools: [
+      { tool: "fibonacci", icon: Layers, label: "Fib retracement", shortcut: "Alt + F" },
+      { tool: "fibextension", icon: Layers3, label: "Trend-based fib extension" },
+      { tool: "fibchannel", icon: AlignJustify, label: "Fib channel" },
+      { tool: "fibtime", icon: Clock, label: "Fib time zone" },
+      { tool: "fibfan", icon: Fan, label: "Fib speed resistance fan" },
+      { tool: "fibtrendtime", icon: Clock, label: "Trend-based fib time" },
+      { tool: "fibcircle", icon: Circle, label: "Fib circles" },
+      { tool: "fibspiral", icon: Shell, label: "Fib spiral" },
+      { tool: "fibarc", icon: Rainbow, label: "Fib speed resistance arcs" },
+      { tool: "fibwedge", icon: Slice, label: "Fib wedge" },
+      { tool: "pitchfan", icon: Fan, label: "Pitchfan" }] },
+    { label: "GANN", tools: [
+      { tool: "gannbox", icon: Grid3x3, label: "Gann box" },
+      { tool: "gannsquarefixed", icon: Square, label: "Gann square fixed" },
+      { tool: "gannsquare", icon: SquareDashed, label: "Gann square" },
+      { tool: "gannfan", icon: Fan, label: "Gann fan" }] }] },
+  { id: "patterns", icon: Waypoints, label: "Patterns", sections: [
+    { label: "CHART PATTERNS", tools: [
+      { tool: "xabcd", icon: Waypoints, label: "XABCD pattern" },
+      { tool: "cypher", icon: Waypoints, label: "Cypher pattern" },
+      { tool: "headshoulders", icon: Mountain, label: "Head and shoulders" },
+      { tool: "abcd", icon: Waypoints, label: "ABCD pattern" },
+      { tool: "trianglepattern", icon: Triangle, label: "Triangle pattern" },
+      { tool: "threedrives", icon: Waves, label: "Three drives pattern" }] },
+    { label: "ELLIOTT WAVES", tools: [
+      { tool: "elliott", icon: Activity, label: "Elliott impulse wave (1-2-3-4-5)" },
+      { tool: "elliottcorrection", icon: Activity, label: "Elliott correction wave (A-B-C)" },
+      { tool: "elliotttriangle", icon: Activity, label: "Elliott triangle wave (A-B-C-D-E)" },
+      { tool: "elliottdouble", icon: Activity, label: "Elliott double combo wave (W-X-Y)" },
+      { tool: "elliotttriple", icon: Activity, label: "Elliott triple combo wave (W-X-Y-X-Z)" }] },
+    { label: "CYCLES", tools: [
+      { tool: "cyclic", icon: Repeat, label: "Cyclic lines" },
+      { tool: "timecycles", icon: Clock, label: "Time cycles" },
+      { tool: "sine", icon: AudioWaveform, label: "Sine line" }] }] },
+  { id: "forecast", icon: Ruler, label: "Forecasting", sections: [
+    { label: "FORECASTING", tools: [
+      { tool: "long-position", icon: ArrowUpRight, label: "Long position" },
+      { tool: "short-position", icon: ArrowDownRight, label: "Short position" },
+      { tool: "positionforecast", icon: ChartLine, label: "Position forecast" },
+      { tool: "barspattern", icon: Rows3, label: "Bars pattern" },
+      { tool: "ghostfeed", icon: AudioWaveform, label: "Ghost feed" },
+      { tool: "sector", icon: Slice, label: "Sector" }] },
+    { label: "VOLUME-BASED", tools: [
+      { tool: "anchoredvwap", icon: Waves, label: "Anchored VWAP" },
+      { tool: "fixedvp", icon: AlignJustify, label: "Fixed range volume profile" },
+      { tool: "anchoredvp", icon: AlignJustify, label: "Anchored volume profile" }] },
+    { label: "MEASURERS", tools: [
+      { tool: "pricerange", icon: MoveVertical, label: "Price range" },
+      { tool: "daterange", icon: MoveHorizontal, label: "Date range" },
+      { tool: "datepricerange", icon: Expand, label: "Date and price range" }] }] },
+  { id: "shapes", icon: Square, label: "Shapes", sections: [
+    { label: "BRUSHES", tools: [
+      { tool: "brush", icon: Brush, label: "Brush" },
+      { tool: "highlighter", icon: Highlighter, label: "Highlighter" }] },
+    { label: "ARROWS", tools: [
+      { tool: "arrowmarker", icon: ArrowUpRight, label: "Arrow marker" },
+      { tool: "arrow", icon: ArrowRight, label: "Arrow" },
+      { tool: "arrowup", icon: ArrowUp, label: "Arrow mark up" },
+      { tool: "arrowdown", icon: ArrowDown, label: "Arrow mark down" }] },
+    { label: "SHAPES", tools: [
+      { tool: "rectangle", icon: Square, label: "Rectangle", shortcut: "Alt + Shift + R" },
+      { tool: "rotrect", icon: SquareDashed, label: "Rotated rectangle" },
+      { tool: "path", icon: Route, label: "Path" },
+      { tool: "circle", icon: Circle, label: "Circle" },
+      { tool: "ellipse", icon: Circle, label: "Ellipse" },
+      { tool: "polyline", icon: Spline, label: "Polyline" },
+      { tool: "triangle", icon: Triangle, label: "Triangle" },
+      { tool: "arc", icon: Rainbow, label: "Arc" },
+      { tool: "curve", icon: Spline, label: "Curve" },
+      { tool: "doublecurve", icon: Waves, label: "Double curve" }] }] },
+  { id: "text", icon: Type, label: "Text", sections: [
+    { label: "TEXT", tools: [
+      { tool: "text", icon: Type, label: "Text" },
+      { tool: "note", icon: StickyNote, label: "Note" },
+      { tool: "pricenote", icon: Tag, label: "Price note" },
+      { tool: "pin", icon: Pin, label: "Pin" },
+      { tool: "callout", icon: MessageSquare, label: "Callout" }] }] },
 ];
 
 function RailButton({ icon: Icon, title, active, onClick }: {
@@ -36,24 +128,29 @@ function RailGroup({ group, activeTool, open, onToggle, onSelect, favs, onFav }:
   group: ToolGroup; activeTool: DrawingTool; open: boolean; onToggle: () => void;
   onSelect: (t: DrawingTool) => void; favs: DrawingTool[]; onFav: (t: DrawingTool) => void;
 }) {
-  const activeMeta = group.tools.find((t) => t.tool === activeTool);
+  const activeMeta = group.sections.flatMap((x) => x.tools).find((t) => t.tool === activeTool);
   const Icon = activeMeta?.icon ?? group.icon;
   return (
     <div className="relative">
       <RailButton icon={Icon} title={group.label} active={Boolean(activeMeta)} onClick={onToggle} />
       <span className="pointer-events-none absolute bottom-1 right-0.5 h-0 w-0 border-b-4 border-l-4 border-b-muted-foreground/60 border-l-transparent" />
       {open && (
-        <div className="absolute left-full top-0 z-30 ml-1 max-h-[80vh] min-w-[210px] overflow-y-auto rounded-md border border-border bg-card py-1 shadow-xl">
-          <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{group.label}</div>
-          {group.tools.map((t) => (
-            <button key={t.tool} type="button" onClick={() => onSelect(t.tool)}
-              className={cn("flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-sm hover:bg-secondary",
-                activeTool === t.tool && "bg-secondary text-primary")}>
-              <t.icon className="h-4 w-4 shrink-0" />
-              <span className="flex-1">{t.label}</span>
-              <Star className={favs.includes(t.tool) ? "h-3.5 w-3.5 fill-yellow-400 text-yellow-400" : "h-3.5 w-3.5 text-muted-foreground/40"}
-                onClick={(e) => { e.stopPropagation(); onFav(t.tool); }} />
-            </button>
+        <div className="absolute left-full top-0 z-30 ml-1 max-h-[85vh] min-w-[260px] overflow-y-auto rounded-md border border-border bg-[#1e222d] py-1 shadow-xl">
+          {group.sections.map((sec) => (
+            <div key={sec.label} className="border-b border-border/40 py-1 last:border-0">
+              <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{sec.label}</div>
+              {sec.tools.map((t) => (
+                <button key={t.tool} type="button" onClick={() => onSelect(t.tool)}
+                  className={cn("flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-sm hover:bg-secondary",
+                    activeTool === t.tool && "bg-secondary text-primary")}>
+                  <t.icon className="h-4 w-4 shrink-0" />
+                  <span className="flex-1">{t.label}</span>
+                  {t.shortcut && <span className="text-xs text-muted-foreground">{t.shortcut}</span>}
+                  <Star className={favs.includes(t.tool) ? "h-3.5 w-3.5 fill-white text-white" : "h-3.5 w-3.5 text-muted-foreground/40"}
+                    onClick={(e) => { e.stopPropagation(); onFav(t.tool); }} />
+                </button>
+              ))}
+            </div>
           ))}
         </div>
       )}
@@ -74,8 +171,8 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
   const [hidden, setHidden] = useState(false);
   const [favVertical, setFavVertical] = useState(() => localStorage.getItem("tradingo:fav-vertical") === "1");
   const [favs, setFavs] = useState<DrawingTool[]>(() => {
-    try { return JSON.parse(localStorage.getItem("tradingo:fav-tools") || '["trendline","horizontal","fibonacci","rectangle"]'); }
-    catch { return ["trendline", "horizontal", "fibonacci", "rectangle"]; }
+    try { return JSON.parse(localStorage.getItem("tradingo:fav-tools") || "[]"); }
+    catch { return []; }
   });
   const toggleFav = (t: DrawingTool) => {
     const next = favs.includes(t) ? favs.filter((x) => x !== t) : [...favs, t];
@@ -109,7 +206,7 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
     );
   }
 
-  const favMetas = GROUPS.flatMap((g) => g.tools).filter((t) => favs.includes(t.tool));
+  const favMetas = GROUPS.flatMap((g) => g.sections.flatMap((x) => x.tools)).filter((t) => favs.includes(t.tool));
   return (
     <>
       {favMetas.length > 0 && (

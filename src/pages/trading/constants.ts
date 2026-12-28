@@ -141,12 +141,17 @@ export type DrawingTool =
   | "circle" | "rotrect" | "path" | "polyline" | "arc" | "curve" | "doublecurve"
   | "brush" | "highlighter"
   | "note" | "callout" | "pricenote" | "pin" | "arrowup" | "arrowdown"
-  | "pricerange" | "daterange" | "datepricerange";
+  | "pricerange" | "daterange" | "datepricerange"
+  | "schiff" | "modifiedschiff" | "insidepitchfork"
+  | "fibtrendtime" | "pitchfan" | "gannsquarefixed"
+  | "elliottcorrection" | "elliotttriangle" | "elliottdouble" | "elliotttriple"
+  | "positionforecast" | "barspattern" | "ghostfeed" | "sector"
+  | "anchoredvwap" | "fixedvp" | "anchoredvp" | "arrowmarker";
 
 /** Stored drawing kinds (excludes placement-only aliases). */
 export type DrawingType = Exclude<
   DrawingTool,
-  "none" | "ray" | "extended" | "long-position" | "short-position" | "measure" | "infoline" | "trendangle" | "regression" | "flattop" | "disjoint" | "pitchfork" | "rotrect"
+  "none" | "ray" | "extended" | "long-position" | "short-position" | "measure" | "infoline" | "trendangle" | "regression" | "flattop" | "disjoint" | "rotrect"
 >;
 
 export type DrawingLineStyle = "solid" | "dashed" | "dotted";

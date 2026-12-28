@@ -327,8 +327,10 @@ export class DrawingToolsManager {
       return { ...two, type: tool === "text" ? "text" : tool, text: tool === "pricenote" ? String(p1.price) : "Text" };
     if (tool === "callout") return { ...two, type: "callout", text: "Text" };
     if (tool === "infoline" || tool === "trendangle") return { ...two, type: "trendline" };
-    if (["regression","flattop","disjoint","pitchfork"].includes(tool))
+    if (["regression","flattop","disjoint"].includes(tool))
       return { ...two, type: "channel", time3: p1.time, price3: 2 * p1.price - p2.price };
+    if (["pitchfork","schiff","modifiedschiff","insidepitchfork"].includes(tool))
+      return { ...two, type: tool as DrawingType, time3: p1.time, price3: 2 * p1.price - p2.price };
     if (tool === "rotrect") return { ...two, type: "rectangle" };
     if (tool === "hray" || tool === "crossline") return { ...two, type: tool };
     if (tool === "brush") return { ...two, type: "brush", width: 3 };
@@ -520,7 +522,7 @@ export class DrawingToolsManager {
   /** Alt+T/H/F/R arms the matching drawing tool. */
   private handleToolShortcut(e: KeyboardEvent): boolean {
     if (!e.altKey || e.ctrlKey || e.metaKey) return false;
-    const tool = TOOL_SHORTCUTS[e.code];
+    const tool = e.shiftKey && e.code === "KeyR" ? "rectangle" : TOOL_SHORTCUTS[e.code];
     if (!tool) return false;
     e.preventDefault();
     this.cb.onSelectTool?.(tool);

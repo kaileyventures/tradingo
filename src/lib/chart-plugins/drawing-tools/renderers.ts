@@ -647,20 +647,22 @@ function renderGeneric(scope: BitmapCoordinatesRenderingScope, e: ResolvedEntry)
     ctx.fillStyle=hexToRgba(c,RECT_FILL_ALPHA); ctx.fill(); ctx.strokeStyle=c; ctx.stroke(); ctx.restore(); }
   else if (t === "fibchannel" || t === "fibwedge") [0,.382,.618,1].forEach(f =>
     line({x:a.x,y:a.y+(b.y-a.y)*f},{x:b.x,y:b.y+(b.y-a.y)*f}));
-  else if (t === "fibfan" || t === "gannfan") [0,.382,.5,.618,1].forEach(f =>
+  else if (t === "fibfan" || t === "gannfan" || t === "pitchfan") [0,.382,.5,.618,1].forEach(f =>
     line(a,{x:b.x,y:a.y+(b.y-a.y)*f}));
-  else if (t === "fibtime" || t === "cyclic") [0,1,2,3,5,8].forEach(f => { const x=a.x+(b.x-a.x)*f/8; line({x,y:Math.min(a.y,b.y)},{x,y:Math.max(a.y,b.y)}); });
+  else if (t === "fibtime" || t === "fibtrendtime" || t === "cyclic") [0,1,2,3,5,8].forEach(f => { const x=a.x+(b.x-a.x)*f/8; line({x,y:Math.min(a.y,b.y)},{x,y:Math.max(a.y,b.y)}); });
   else if (t === "fibarc" || t === "fibcircle" || t === "timecycles" || t === "arc" || t === "curve" || t === "doublecurve") {
     const ctx=scope.context; ctx.save(); ctx.strokeStyle=c; [.382,.618,1].forEach(f=>{ctx.beginPath();
       ctx.ellipse(a.x,a.y,Math.abs(b.x-a.x)*f,Math.abs(b.y-a.y)*f,0,0,Math.PI*2);ctx.stroke();}); ctx.restore(); }
   else if (t === "fibspiral") { const ctx=scope.context; ctx.save(); ctx.strokeStyle=c; ctx.beginPath();
     for(let i=0;i<=60;i++){const th=i/60*Math.PI*4,r=Math.hypot(b.x-a.x,b.y-a.y)*i/60;
       const x=a.x+r*Math.cos(th),y=a.y+r*Math.sin(th); i?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.stroke(); ctx.restore(); }
-  else if (t === "gannbox" || t === "gannsquare") { for(let i=0;i<=4;i++){const fx=a.x+(b.x-a.x)*i/4,fy=a.y+(b.y-a.y)*i/4;
+  else if (t === "gannbox" || t === "gannsquare" || t === "gannsquarefixed") { for(let i=0;i<=4;i++){const fx=a.x+(b.x-a.x)*i/4,fy=a.y+(b.y-a.y)*i/4;
       line({x:fx,y:a.y},{x:fx,y:b.y}); line({x:a.x,y:fy},{x:b.x,y:fy});} line(a,b); line({x:a.x,y:b.y},{x:b.x,y:a.y}); }
-  else if (["xabcd","cypher","abcd","headshoulders","elliott","threedrives","trianglepattern","path","polyline"].includes(t)) {
-    const n = t==="abcd"||t==="trianglepattern" ? 4 : 5; const pts=zig(n); poly(pts);
-    const names = t==="elliott" ? ["0","1","2","3","4"] : t==="abcd" ? ["A","B","C","D"] : ["X","A","B","C","D"];
+  else if (["xabcd","cypher","abcd","headshoulders","elliott","elliottcorrection","elliotttriangle","elliottdouble","elliotttriple","threedrives","trianglepattern","path","polyline"].includes(t)) {
+    const names = t==="elliott" ? ["1","2","3","4","5"] : t==="elliottcorrection" ? ["A","B","C"]
+      : t==="elliotttriangle" ? ["A","B","C","D","E"] : t==="elliottdouble" ? ["W","X","Y"]
+      : t==="elliotttriple" ? ["W","X","Y","X","Z"] : t==="abcd" ? ["A","B","C","D"] : ["X","A","B","C","D"];
+    const n = names.length; const pts=zig(n); poly(pts);
     pts.forEach((p,i)=>label(names[i]??"",p)); }
   else if (t === "sine") { const ctx=scope.context; ctx.save(); ctx.strokeStyle=c; ctx.beginPath();
     for(let i=0;i<=60;i++){const x=a.x+(b.x-a.x)*i/60,y=(a.y+b.y)/2+Math.sin(i/60*Math.PI*4)*(b.y-a.y)/2;
@@ -675,6 +677,29 @@ function renderGeneric(scope: BitmapCoordinatesRenderingScope, e: ResolvedEntry)
     ctx.strokeStyle=c; ctx.strokeRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y)); ctx.restore();
     const dp=(e.d.price2??e.d.price)-e.d.price;
     label(t==="daterange" ? `${Math.abs((e.d.time2??0)-(e.d.time??0))/3600}h` : `${dp>=0?"+":""}${dp.toFixed(2)}`, b); }
+  else if (["pitchfork","schiff","modifiedschiff","insidepitchfork"].includes(t)) {
+    const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2}, off=t==="schiff"?0.5:t==="modifiedschiff"?0.75:t==="insidepitchfork"?0.25:0;
+    const apex={x:a.x+(mid.x-a.x)*off,y:a.y+(mid.y-a.y)*off};
+    const dx=b.x-a.x, dy=b.y-a.y, ext={x:b.x+dx,y:b.y+dy};
+    line(apex,ext); line({x:a.x,y:b.y},{x:ext.x,y:ext.y+(a.y-b.y)}); line({x:b.x,y:a.y},{x:ext.x,y:ext.y+(b.y-a.y)});
+    line({x:a.x,y:b.y},{x:b.x,y:a.y}); }
+  else if (t === "positionforecast" || t === "sector") {
+    line(a,b); line(a,{x:b.x,y:a.y+(b.y-a.y)*0.5}); line(a,{x:b.x,y:a.y-(b.y-a.y)*0.5});
+    const ctx=scope.context; ctx.save(); ctx.fillStyle=hexToRgba(c,RECT_FILL_ALPHA); ctx.beginPath();
+    ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.lineTo(b.x,2*a.y-b.y); ctx.closePath(); ctx.fill(); ctx.restore();
+    label(t==="sector"?"Sector":"Forecast",b); }
+  else if (t === "barspattern" || t === "ghostfeed") {
+    const pts=zig(9); if(t==="ghostfeed") poly(pts);
+    pts.forEach((q,i)=>{ if(i%2===0) line({x:q.x,y:q.y-14},{x:q.x,y:q.y+14}, i%4? "#f23645":"#089981",3); });
+    label(t==="ghostfeed"?"Ghost feed":"Bars pattern",b); }
+  else if (t === "anchoredvwap") { line(a,b,"#f7c948",2);
+    [0.25,-0.25].forEach(f=>line({x:a.x,y:a.y+(b.y-a.y)*f},{x:b.x,y:b.y+(b.y-a.y)*f},hexToRgba(c,0.6),1));
+    label("Anchored VWAP",a); }
+  else if (t === "fixedvp" || t === "anchoredvp") {
+    const rows=12; for(let i=0;i<rows;i++){const y=a.y+(b.y-a.y)*i/rows, len=Math.abs(b.x-a.x)*(0.3+0.7*Math.exp(-((i-rows/2)**2)/8));
+      line({x:Math.min(a.x,b.x),y},{x:Math.min(a.x,b.x)+len,y},hexToRgba(c,0.7),Math.max(2,Math.abs(b.y-a.y)/rows-2));}
+    label(t==="fixedvp"?"Fixed range VP":"Anchored VP",a); }
+  else if (t === "arrowmarker") { line(a,b); drawArrowhead(scope,a,b,c); }
   else line(a,b);
   if (showHandles(e)) { drawHandle(scope,a,c); drawHandle(scope,b,c); }
 }
