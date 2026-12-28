@@ -212,10 +212,19 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
     try { return JSON.parse(localStorage.getItem("tradingo:fav-tools") || "[]"); }
     catch { return []; }
   });
-  const toggleFav = (t: DrawingTool) => {
-    const next = favs.includes(t) ? favs.filter((x) => x !== t) : [...favs, t];
+  const saveFavs = (next: DrawingTool[]) => {
     setFavs(next);
     try { localStorage.setItem("tradingo:fav-tools", JSON.stringify(next)); } catch { /* ignore */ }
+  };
+  const toggleFav = (t: DrawingTool) => {
+    saveFavs(favs.includes(t) ? favs.filter((x) => x !== t) : [...favs, t]);
+  };
+  const [dragFav, setDragFav] = useState<DrawingTool | null>(null);
+  const moveFav = (over: DrawingTool) => {
+    if (!dragFav || dragFav === over) return;
+    const next = favs.filter((x) => x !== dragFav);
+    next.splice(next.indexOf(over), 0, dragFav);
+    saveFavs(next);
   };
   const ref = useRef<HTMLDivElement>(null);
   const favDrag = useDragOffset();
@@ -243,12 +252,13 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
     );
   }
 
-  const favMetas = GROUPS.flatMap((g) => g.sections.flatMap((x) => x.tools)).filter((t) => favs.includes(t.tool));
+  const allMetas = GROUPS.flatMap((g) => g.sections.flatMap((x) => x.tools));
+  const favMetas = favs.flatMap((tool) => allMetas.filter((t) => t.tool === tool));
   return (
     <>
       {favMetas.length > 0 && (
         <div style={favDrag.style}
-          className={cn("absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-white/10 bg-[#1e222d]/95 p-1 shadow-2xl",
+          className={cn("absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-[8px] border border-white/10 bg-[#1e222d]/95 p-1 shadow-2xl",
             favVertical && "flex-col")}>
           <div onPointerDown={favDrag.onPointerDown}
             onDoubleClick={() => { const v = !favVertical; setFavVertical(v); try { localStorage.setItem("tradingo:fav-vertical", v ? "1" : "0"); } catch { /* ignore */ } }}
@@ -257,8 +267,16 @@ export function DrawingToolRail({ drawingTool, onDrawingTool, magnetMode = "none
             <GripVertical className="h-4 w-4" />
           </div>
           {favMetas.map((t) => (
-            <RailButton key={t.tool} icon={t.icon} title={t.label}
-              active={drawingTool === t.tool} onClick={() => select(t.tool)} />
+            <div key={t.tool} draggable
+              title={`${t.label} - drag to reorder`}
+              onDragStart={(e) => { setDragFav(t.tool); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.tool); }}
+              onDragEnter={(e) => { e.preventDefault(); moveFav(t.tool); }}
+              onDragOver={(e) => e.preventDefault()}
+              onDragEnd={() => setDragFav(null)}
+              className={cn("cursor-grab active:cursor-grabbing", dragFav === t.tool && "opacity-40")}>
+              <RailButton icon={t.icon} title={`${t.label} - drag to reorder`}
+                active={drawingTool === t.tool} onClick={() => select(t.tool)} />
+            </div>
           ))}
         </div>
       )}
