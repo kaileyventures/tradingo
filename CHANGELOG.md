@@ -3,6 +3,7 @@
 ## 2026-12-28
 
 ### Added
+- Chart pan in crosshair too, time axis drag zoom direction fixed, zoom buttons and keyboard zoom.
 - TradingView style top bar, double click chart opens settings to customise colours, grid, watermark, last price line.
 - Right sidebar opens as a full panel, AUTO scale and TradingView style bottom bar options.
 - All TradingView drawing tools: lines, channels, fib, gann, patterns, cycles, shapes, notes.
