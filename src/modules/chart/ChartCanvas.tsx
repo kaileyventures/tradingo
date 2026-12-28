@@ -41,7 +41,11 @@ export default function ChartCanvas(p:Props){
  useEffect(()=>{setDraft([]);setBrush([])},[p.tool]);
  useEffect(()=>{const h=(e:KeyboardEvent)=>{
    if((e.key==='Delete'||e.key==='Backspace')&&sel){p.onErase(sel);setSel('')}
-   if(e.key==='Escape'){setSel('');setDraft([]);p.onToolDone()}};
+   if(e.key==='Escape'){setSel('');setDraft([]);p.onToolDone()}
+   if(e.key==='+'||e.key==='=')setView(v=>({...v,count:Math.max(10,v.count*0.8)}));
+   if(e.key==='-')setView(v=>({...v,count:Math.min(500,v.count*1.25)}));
+   if(e.key==='ArrowLeft')setView(v=>({...v,offset:v.offset+5}));
+   if(e.key==='ArrowRight')setView(v=>({...v,offset:Math.max(-v.count*0.3,v.offset-5)}))};
   window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h)},[sel,p]);
  useEffect(()=>{const cv=ref.current,box=wrap.current;if(!cv||!box)return;
   const draw=()=>{const W=box.clientWidth,H=box.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
@@ -439,8 +443,8 @@ export default function ChartCanvas(p:Props){
      setView({...d.view,count:Math.max(10,Math.min(500,Math.round(d.view.count*d.dist/Math.max(dist,1)))),
       scale:Math.max(0.2,Math.min(8,d.view.scale*Math.max(pd,1)/Math.max(d.priceDist,1)))})}
    else if(d.mode==='axis'){setView({...d.view,scale:Math.max(0.2,Math.min(8,d.view.scale*Math.exp((d.y-e.clientY)/160)))})}
-   else if(d.mode==='time'){setView({...d.view,count:Math.max(10,Math.min(500,d.view.count*Math.exp((e.clientX-d.x)/220)))})}
-   else if(p.tool==='cursor'){const g=geo();if(!g)return;
+   else if(d.mode==='time'){setView({...d.view,count:Math.max(10,Math.min(500,d.view.count*Math.exp((d.x-e.clientX)/220)))})}
+   else if(p.tool==='cursor'||p.tool==='crosshair'){const g=geo();if(!g)return;
      const barsMoved=(e.clientX-d.x)/g.step;
      const priceMoved=(e.clientY-d.y)/g.plotH*(g.hi-g.lo);
      setView({...d.view,offset:Math.max(-d.view.count*0.3,Math.min(p.bars.length-10,d.view.offset+barsMoved)),
@@ -492,4 +496,9 @@ export default function ChartCanvas(p:Props){
     const pad=Math.max(4,count*0.08);
     const endF=anchorBar+(count-mx/(g.plotW/count));
     return{...v,count,offset:p.bars.length+pad-endF}})}}>
-  <canvas ref={ref}/></div>}
+  <canvas ref={ref}/>
+  <div className="zoomctl">
+   <button title="Zoom in" onClick={()=>setView(v=>({...v,count:Math.max(10,v.count*0.7)}))}>+</button>
+   <button title="Zoom out" onClick={()=>setView(v=>({...v,count:Math.min(500,v.count*1.4)}))}>−</button>
+   <button title="Go to realtime" onClick={()=>setView(v=>({...v,offset:0,scale:1,shift:0}))}>⤓</button>
+  </div></div>}
