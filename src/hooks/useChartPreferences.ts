@@ -53,6 +53,16 @@ export interface ChartPreferences {
   challengeDailyLossLine: boolean;
   challengeMaxDrawdownLine: boolean;
   challengeProfitTargetLine: boolean;
+  // TV-style settings (Symbol/Status/Canvas)
+  colorPrevClose: boolean; showCandleBody: boolean;
+  borderUpColor: string; borderDownColor: string; wickUpColor: string; wickDownColor: string;
+  precision: string; timezone: string;
+  statusLogo: boolean; statusTitle: boolean; titleMode: string; statusMarket: boolean;
+  statusBarChange: boolean; statusVolume: boolean; statusLastDay: boolean; statusBuySell: boolean;
+  indTitles: boolean; indInputs: boolean; indValues: boolean; indBackground: boolean; indBgOpacity: number;
+  bgStyle: string; gridVert: boolean; gridHorz: boolean; watermarkMode: string;
+  scaleFontSize: number; colorScaleLines: string; navButtons: string; paneButtons: string;
+  marginTop: number; marginBottom: number;
 }
 
 type TraderPrefs = Record<string, string>;
@@ -93,6 +103,15 @@ const DEFAULT_CHART_PREFS: ChartPreferences = {
   challengeDailyLossLine: false,
   challengeMaxDrawdownLine: false,
   challengeProfitTargetLine: false,
+  colorPrevClose: false, showCandleBody: true,
+  borderUpColor: "", borderDownColor: "", wickUpColor: "", wickDownColor: "",
+  precision: "default", timezone: "local",
+  statusLogo: true, statusTitle: true, titleMode: "name", statusMarket: true,
+  statusBarChange: true, statusVolume: true, statusLastDay: false, statusBuySell: false,
+  indTitles: true, indInputs: false, indValues: false, indBackground: true, indBgOpacity: 90,
+  bgStyle: "solid", gridVert: true, gridHorz: true, watermarkMode: "symbol",
+  scaleFontSize: 11, colorScaleLines: "", navButtons: "hover", paneButtons: "hover",
+  marginTop: 6, marginBottom: 18,
 };
 
 /** Boolean preference keys read straight through `toBool` with their default. */
@@ -113,6 +132,21 @@ const BOOL_PREF_KEYS = [
   "challengeDailyLossLine",
   "challengeMaxDrawdownLine",
   "challengeProfitTargetLine",
+  "colorPrevClose",
+  "showCandleBody",
+  "statusLogo",
+  "statusTitle",
+  "statusMarket",
+  "statusBarChange",
+  "statusVolume",
+  "statusLastDay",
+  "statusBuySell",
+  "indTitles",
+  "indInputs",
+  "indValues",
+  "indBackground",
+  "gridVert",
+  "gridHorz",
   "chartTemplateAutosave",
 ] as const;
 
@@ -131,6 +165,18 @@ const STRING_PREF_KEYS = [
   "colorOrderLine",
   "colorTpLine",
   "colorSlLine",
+  "borderUpColor",
+  "borderDownColor",
+  "wickUpColor",
+  "wickDownColor",
+  "precision",
+  "timezone",
+  "titleMode",
+  "bgStyle",
+  "watermarkMode",
+  "colorScaleLines",
+  "navButtons",
+  "paneButtons",
   "activeChartTemplate",
 ] as const;
 
@@ -167,6 +213,33 @@ export const TEMPLATE_PREF_KEYS = [
   "colorOrderLine",
   "colorTpLine",
   "colorSlLine",
+  "colorPrevClose",
+  "showCandleBody",
+  "borderUpColor",
+  "borderDownColor",
+  "wickUpColor",
+  "wickDownColor",
+  "precision",
+  "timezone",
+  "statusLogo",
+  "statusTitle",
+  "titleMode",
+  "statusMarket",
+  "statusBarChange",
+  "statusVolume",
+  "statusLastDay",
+  "statusBuySell",
+  "indTitles",
+  "indInputs",
+  "indValues",
+  "indBackground",
+  "bgStyle",
+  "gridVert",
+  "gridHorz",
+  "watermarkMode",
+  "colorScaleLines",
+  "navButtons",
+  "paneButtons",
 ] as const;
 
 export type TemplatePrefKey = (typeof TEMPLATE_PREF_KEYS)[number];
@@ -214,6 +287,9 @@ export function getChartPreferencesFromStorage(): ChartPreferences {
   // Migrate the old boolean magnet flag to the tri-state when unset.
   result.magnetMode =
     toMagnetMode(prefs.magnetMode) ?? (toBool(prefs.drawingMagnet, false) ? "weak" : "none");
+  for (const key of ["indBgOpacity","scaleFontSize","marginTop","marginBottom"] as const) {
+    const n = Number(prefs[key]); if (Number.isFinite(n) && prefs[key] != null) result[key] = n;
+  }
   result.activePlugins = toStringArray(prefs.activePlugins, DEFAULT_CHART_PREFS.activePlugins);
   return result;
 }

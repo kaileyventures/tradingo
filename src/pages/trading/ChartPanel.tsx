@@ -900,7 +900,7 @@ function OhlcvCell({
   );
 }
 
-function OhlcvLegendRow({ legend, pipDigits }: { legend: OhlcvLegend; pipDigits: number }) {
+function OhlcvLegendRow({ legend, pipDigits, prefs }: { legend: OhlcvLegend; pipDigits: number; prefs?: { statusBarChange: boolean; statusVolume: boolean; statusLastDay: boolean } }) {
   const up = legend.c >= legend.o;
   return (
     <>
@@ -908,13 +908,14 @@ function OhlcvLegendRow({ legend, pipDigits }: { legend: OhlcvLegend; pipDigits:
       <OhlcvCell label="H" value={legend.h} digits={pipDigits} up={up} />
       <OhlcvCell label="L" value={legend.l} digits={pipDigits} up={up} />
       <OhlcvCell label="C" value={legend.c} digits={pipDigits} up={up} bold />
+      {(prefs?.statusBarChange !== false || prefs?.statusLastDay) && (
       <span
         className={cn("font-semibold", legend.change >= 0 ? "text-[#0ecb81]" : "text-[#f6465d]")}
       >
         {legend.change >= 0 ? "+" : ""}
         {legend.change.toFixed(2)}%
-      </span>
-      {legend.v > 0 && (
+      </span>)}
+      {legend.v > 0 && prefs?.statusVolume !== false && (
         <>
           <span className="text-muted-foreground/70">V</span>
           <span className="text-foreground/60">{legend.v.toLocaleString()}</span>
@@ -949,6 +950,8 @@ function ChartLegendHeader({
   pipDigits,
   showOhlcLegend,
   showCountdown,
+  prefs,
+  onQuickOrder,
 }: {
   selectedSymbol: string;
   timeframe: Timeframe;
@@ -958,15 +961,22 @@ function ChartLegendHeader({
   pipDigits: number;
   showOhlcLegend: boolean;
   showCountdown: boolean;
+  prefs?: import("../../hooks/useChartPreferences.ts").ChartPreferences;
+  onQuickOrder?: (side: "BUY" | "SELL", type: "LIMIT" | "STOP", price: number) => void;
 }) {
   return (
     <div className="absolute top-2 left-3 z-10 pointer-events-none select-none">
       <div className="flex items-center gap-2 text-[11px] font-mono leading-none mb-1">
-        <span className="text-foreground font-bold text-[13px] tracking-tight">
-          {selectedSymbol}
-        </span>
+        {prefs?.statusTitle !== false && (
+          <span className="text-foreground font-bold text-[13px] tracking-tight">
+            {prefs?.titleMode === "ticker" ? selectedSymbol.replace(/[^A-Z]/g, "").slice(0, 6) : selectedSymbol}
+          </span>
+        )}
+        {prefs?.statusMarket && (
+          <span className={tick ? "text-[#0ecb81]" : "text-muted-foreground"}>{tick ? "● Open" : "● Closed"}</span>
+        )}
         <span className="text-muted-foreground font-medium">{timeframe}</span>
-        {legend && showOhlcLegend && <OhlcvLegendRow legend={legend} pipDigits={pipDigits} />}
+        {legend && showOhlcLegend && <OhlcvLegendRow legend={legend} pipDigits={pipDigits} prefs={prefs} />}
         {countdown && showCountdown && (
           <span className="text-muted-foreground/60 flex items-center gap-0.5">
             <Clock className="h-2.5 w-2.5 opacity-50" />
@@ -976,6 +986,14 @@ function ChartLegendHeader({
       </div>
       {/* Secondary info row: Bid / Ask / Spread */}
       {tick && <BidAskRow tick={tick} pipDigits={pipDigits} />}
+      {prefs?.statusBuySell && tick && (
+        <div className="pointer-events-auto mt-1 flex gap-1">
+          <button onClick={() => onQuickOrder?.("SELL", "LIMIT", tick.bid)}
+            className="rounded bg-[#f6465d] px-3 py-1 text-[11px] font-bold text-white">Sell {tick.bid.toFixed(pipDigits)}</button>
+          <button onClick={() => onQuickOrder?.("BUY", "LIMIT", tick.ask)}
+            className="rounded bg-[#0ecb81] px-3 py-1 text-[11px] font-bold text-white">Buy {tick.ask.toFixed(pipDigits)}</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -1176,6 +1194,7 @@ export function ChartPanel({
   const legendRestoredRef = useRef(true);
 
   const chartPrefs = useChartPreferences();
+  const effDigits = chartPrefs.precision === "default" ? pipDigits : Number(chartPrefs.precision);
   // Theme palette with the user's Chart Settings color overrides applied.
   // Everything downstream (chart options, bid/ask lines, position overlays,
   // volume bars) reads from this merged object.
@@ -1327,7 +1346,7 @@ export function ChartPanel({
       historicalExtra.view === `${selectedSymbol}:${timeframe}` ? historicalExtra.bars : [];
     return extra.length === 0 ? candles : [...extra, ...candles];
   }, [historicalExtra, candles, selectedSymbol, timeframe]);
-  const { chartData, volumeData } = useChartData(allCandles, colors);
+  const { chartData, volumeData } = useChartData(allCandles, colors, chartPrefs.colorPrevClose);
 
   const {
     newsConfig,
@@ -1726,15 +1745,15 @@ export function ChartPanel({
   useEffect(() => {
     chartRef.current?.applyOptions({
       watermark: {
-        visible: chartPrefs.showWatermark,
-        text: selectedSymbol,
+        visible: chartPrefs.watermarkMode !== "none",
+        text: chartPrefs.watermarkMode === "replay" ? "Replay" : selectedSymbol,
         fontSize: 56,
         color: colors.watermark,
         horzAlign: "center",
         vertAlign: "center",
       },
     });
-  }, [selectedSymbol, colors.watermark, chartPrefs.showWatermark, chartEpoch]);
+  }, [selectedSymbol, colors.watermark, chartPrefs.watermarkMode, chartEpoch]);
 
   // ── Live appearance settings (no chart recreation) ──
   useEffect(() => {
@@ -1742,12 +1761,13 @@ export function ChartPanel({
     const up = colors.up;
     const down = colors.down;
     candleSeriesRef.current?.applyOptions({
-      upColor: up,
-      downColor: down,
-      borderUpColor: up,
-      borderDownColor: down,
-      wickUpColor: up,
-      wickDownColor: down,
+      upColor: chartPrefs.showCandleBody ? up : "transparent",
+      downColor: chartPrefs.showCandleBody ? down : "transparent",
+      borderUpColor: chartPrefs.borderUpColor || up,
+      borderDownColor: chartPrefs.borderDownColor || down,
+      wickUpColor: chartPrefs.wickUpColor || up,
+      wickDownColor: chartPrefs.wickDownColor || down,
+      priceFormat: { type: "price", precision: effDigits, minMove: getMinMove(effDigits) },
       wickVisible: chartPrefs.showWicks,
       borderVisible: chartPrefs.showCandleBorders,
     });
@@ -1756,6 +1776,8 @@ export function ChartPanel({
     chartPrefs.candleDownColor,
     chartPrefs.showWicks,
     chartPrefs.showCandleBorders,
+    chartPrefs.showCandleBody, chartPrefs.borderUpColor, chartPrefs.borderDownColor,
+    chartPrefs.wickUpColor, chartPrefs.wickDownColor, effDigits,
     colors.up,
     colors.down,
     chartEpoch,
@@ -1766,13 +1788,35 @@ export function ChartPanel({
   }, [chartPrefs.showVolume, chartEpoch]);
 
   useEffect(() => {
+    const tz = chartPrefs.timezone;
+    const fmt = (t: number) => new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz === "local" ? undefined : tz, day: "2-digit", month: "short",
+      hour: "2-digit", minute: "2-digit", hour12: false,
+    }).format(new Date(t * 1000));
     chartRef.current?.applyOptions({
-      grid: {
-        vertLines: { visible: chartPrefs.showGrid },
-        horzLines: { visible: chartPrefs.showGrid },
+      layout: {
+        background: chartPrefs.bgStyle === "gradient"
+          ? { type: ColorType.Gradient, topColor: colors.background, bottomColor: "#000000" }
+          : { type: ColorType.Solid, color: colors.background },
+        textColor: colors.text, fontSize: chartPrefs.scaleFontSize,
       },
+      grid: {
+        vertLines: { visible: chartPrefs.gridVert, color: colors.grid },
+        horzLines: { visible: chartPrefs.gridHorz, color: colors.grid },
+      },
+      crosshair: { vertLine: { color: colors.crosshair }, horzLine: { color: colors.crosshair } },
+      rightPriceScale: {
+        borderColor: chartPrefs.colorScaleLines || colors.grid,
+        scaleMargins: { top: chartPrefs.marginTop / 100, bottom: chartPrefs.marginBottom / 100 },
+      },
+      timeScale: {
+        borderColor: chartPrefs.colorScaleLines || colors.grid,
+        tickMarkFormatter: tz === "local" ? undefined : (t: Time) => fmt(t as number),
+      },
+      localization: { timeFormatter: tz === "local" ? undefined : (t: Time) => fmt(t as number) },
     });
-  }, [chartPrefs.showGrid, chartEpoch]);
+  }, [chartPrefs.gridVert, chartPrefs.gridHorz, chartPrefs.scaleFontSize, chartPrefs.colorScaleLines,
+      chartPrefs.marginTop, chartPrefs.marginBottom, chartPrefs.timezone, chartPrefs.bgStyle, colors, chartEpoch]);
 
   // Timeframe change — the chart instance is NOT recreated (so drawings stay
   // attached); instead we update the persistent chart's options and re-point
@@ -2005,19 +2049,21 @@ export function ChartPanel({
         legend={legend}
         countdown={countdownText}
         tick={tick}
-        pipDigits={pipDigits}
+        pipDigits={effDigits}
         showOhlcLegend={chartPrefs.showOhlcLegend}
         showCountdown={chartPrefs.showCountdown}
+        prefs={chartPrefs}
+        onQuickOrder={onQuickOrder}
       />
       {activeIndicators.length > 0 && (
-        <div className="absolute left-3 top-12 z-30 space-y-0.5">
+        <div className="absolute left-3 top-12 z-30 space-y-0.5" style={{ opacity: chartPrefs.indBackground ? chartPrefs.indBgOpacity / 100 : 1 }}>
           {activeIndicators.map((type) => {
             const cfg = INDICATOR_REGISTRY.find((r) => r.type === type);
             const hid = hiddenInds.includes(type);
             return (
               <div key={type} className="group flex items-center gap-1.5 rounded bg-[#1e222d]/90 px-1.5 py-0.5 text-[11px]">
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: cfg?.color }} />
-                <span className={hid ? "text-muted-foreground line-through" : ""}>{cfg?.label ?? type}</span>
+                {chartPrefs.indTitles && <span className={hid ? "text-muted-foreground line-through" : ""}>{cfg?.label ?? type}{chartPrefs.indInputs ? " (14)" : ""}{chartPrefs.indValues && legend ? ` ${legend.c.toFixed(effDigits)}` : ""}</span>}
                 <button type="button" title={hid ? "Show" : "Hide"} className="text-muted-foreground hover:text-foreground"
                   onClick={() => setHiddenInds((h) => hid ? h.filter((x) => x !== type) : [...h, type])}>
                   {hid ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}</button>
@@ -2150,10 +2196,11 @@ export function ChartPanel({
         hasAccount={!!accountId}
       />
 
-      <img src="/logo.svg" alt="" className="absolute bottom-9 left-14 z-10 h-10 w-10 rounded opacity-25 pointer-events-none select-none" />
+      {chartPrefs.statusLogo && <img src="/logo.svg" alt="" className="absolute bottom-9 left-14 z-10 h-10 w-10 rounded opacity-25 pointer-events-none select-none" />}
       <button type="button" title="Auto fit chart to visible candles"
         onClick={() => chartRef.current?.priceScale("right").applyOptions({ autoScale: true })}
-        className="absolute bottom-9 right-2 z-20 rounded bg-[#1e222d] px-2 py-1 text-[11px] font-semibold text-primary border border-border hover:bg-secondary">
+        className={cn("absolute bottom-9 right-2 z-20 rounded bg-[#1e222d] px-2 py-1 text-[11px] font-semibold text-primary border border-border hover:bg-secondary",
+          chartPrefs.navButtons === "never" && "hidden", chartPrefs.navButtons === "hover" && "opacity-0 hover:opacity-100")}>
         AUTO
       </button>
 
@@ -2205,7 +2252,7 @@ function dedupeByTime(sorted: CandleRow[]): CandleRow[] {
   return out;
 }
 
-function useChartData(candles: Candle[], colors: { volumeUp: string; volumeDown: string }) {
+function useChartData(candles: Candle[], colors: { volumeUp: string; volumeDown: string; up: string; down: string }, prevClose = false) {
   return useMemo(() => {
     const sorted = candles
       .map(toCandleRow)
@@ -2213,7 +2260,11 @@ function useChartData(candles: Candle[], colors: { volumeUp: string; volumeDown:
       .sort((a, b) => (a.time as number) - (b.time as number));
     const deduped = dedupeByTime(sorted);
 
-    const chartData: CandlestickData<Time>[] = deduped.map(({ volume: _v, ...rest }) => rest);
+    const chartData: CandlestickData<Time>[] = deduped.map(({ volume: _v, ...rest }, i) => {
+      if (!prevClose || i === 0) return rest;
+      const c = rest.close >= deduped[i - 1]!.close ? colors.up : colors.down;
+      return { ...rest, color: c, borderColor: c, wickColor: c };
+    });
     const volumeData: HistogramData<Time>[] = deduped.map((c) => ({
       time: c.time,
       value: c.volume,
@@ -2221,5 +2272,5 @@ function useChartData(candles: Candle[], colors: { volumeUp: string; volumeDown:
     }));
 
     return { chartData, volumeData };
-  }, [candles, colors.volumeUp, colors.volumeDown]);
+  }, [candles, colors.volumeUp, colors.volumeDown, colors.up, colors.down, prevClose]);
 }

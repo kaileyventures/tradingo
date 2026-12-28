@@ -15,6 +15,7 @@
 - Real data only: demo seeded bars no longer mix with live quotes (fake BTC drop line), crypto history retries real exchanges, forex/indices OANDA only, quote polling sequential so ADAUSD price shows.
 
 ### Added
+- Chart Settings TradingView style: Symbol, Status line, Scales and lines, Canvas, Trading, Alerts, Events tabs; candle body/borders/wick colours, precision, timezone, status line and indicator legend options, canvas background/grid/watermark/margins, Template/Cancel/Ok with cancel restoring previous settings.
 - Drawing settings TradingView style tabs Style/Coordinates/Visibility, Fib level rows with checkbox, editable value and colour per level, add level, extend left/right.
 - Indicators add/remove from top menu with Add/Remove labels including Volume, indicator legend on chart with eye hide/show, settings and X remove for each, Volume removable.
 - All timeframes seconds to years in grouped dropdown (1s-12M), quick row stays clean; direct exchange bars where available, real base bars aggregated for 5s/15s/30s/45m/3h/3M/6M/12M, OANDA seconds honestly empty. Official logo PWA icons regenerated, top bar clean solid dark.
