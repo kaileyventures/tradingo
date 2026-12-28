@@ -17,6 +17,7 @@ import {
   Ruler,
   Spline,
   Square,
+  Star,
   TrendingUp,
   Triangle,
   Type,
@@ -119,12 +120,16 @@ function RailGroup({
   open,
   onToggle,
   onSelect,
+  favs,
+  onFav,
 }: {
   group: ToolGroup;
   activeTool: DrawingTool;
   open: boolean;
   onToggle: () => void;
   onSelect: (t: DrawingTool) => void;
+  favs: DrawingTool[];
+  onFav: (t: DrawingTool) => void;
 }) {
   const activeMeta = group.tools.find((t) => t.tool === activeTool);
   const Icon = activeMeta?.icon ?? group.icon;
@@ -144,7 +149,11 @@ function RailGroup({
               )}
             >
               <t.icon className="h-3.5 w-3.5 shrink-0" />
-              {t.label}
+              <span className="flex-1">{t.label}</span>
+              <Star
+                className={favs.includes(t.tool) ? "h-3.5 w-3.5 fill-yellow-400 text-yellow-400" : "h-3.5 w-3.5 text-muted-foreground/40"}
+                onClick={(e) => { e.stopPropagation(); onFav(t.tool); }}
+              />
             </button>
           ))}
         </div>
@@ -162,6 +171,15 @@ export function DrawingToolRail({
 }) {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
+  const [favs, setFavs] = useState<DrawingTool[]>(() => {
+    try { return JSON.parse(localStorage.getItem("tradingo:fav-tools") || '["trendline","horizontal","fibonacci","rectangle"]'); }
+    catch { return ["trendline", "horizontal", "fibonacci", "rectangle"]; }
+  });
+  const toggleFav = (t: DrawingTool) => {
+    const next = favs.includes(t) ? favs.filter((x) => x !== t) : [...favs, t];
+    setFavs(next);
+    try { localStorage.setItem("tradingo:fav-tools", JSON.stringify(next)); } catch { /* ignore */ }
+  };
   const ref = useRef<HTMLDivElement>(null);
   const drag = useDragOffset();
 
@@ -199,7 +217,17 @@ export function DrawingToolRail({
     );
   }
 
+  const favMetas = GROUPS.flatMap((g) => g.tools).filter((t) => favs.includes(t.tool));
   return (
+    <>
+    {favMetas.length > 0 && (
+      <div className="absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border bg-card/90 p-1 backdrop-blur-sm">
+        {favMetas.map((t) => (
+          <RailButton key={t.tool} icon={t.icon} title={t.label}
+            active={drawingTool === t.tool} onClick={() => select(t.tool)} />
+        ))}
+      </div>
+    )}
     <div
       ref={ref}
       style={drag.style}
@@ -229,10 +257,13 @@ export function DrawingToolRail({
           open={openGroup === g.id}
           onToggle={() => setOpenGroup((o) => (o === g.id ? null : g.id))}
           onSelect={select}
+          favs={favs}
+          onFav={toggleFav}
         />
       ))}
       <div className="my-0.5 w-full border-t border-border/50" />
       <RailButton icon={EyeOff} title="Hide toolbar" onClick={hide} />
     </div>
+    </>
   );
 }
