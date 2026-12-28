@@ -23,7 +23,7 @@ import {
 import { useState } from "react";
 import { useDragOffset } from "../../hooks/useDragOffset.ts";
 import { FIB_EXT_LEVELS, FIB_LEVELS } from "../../lib/chart-plugins/drawing-tools/resolve.ts";
-import { cn } from "../../lib/utils.ts";
+import { chartBottom, cn } from "../../lib/utils.ts";
 import {
   DRAWING_COLORS,
   DRAWING_WIDTHS,
@@ -175,7 +175,7 @@ export function DrawingFloatingToolbar({
   const barRef = useRef<HTMLDivElement>(null);
   const toggle = (name: string) => {
     const r = barRef.current?.getBoundingClientRect();
-    if (r) setPopUp(window.innerHeight - r.bottom < 240);
+    if (r) setPopUp(chartBottom() - r.bottom < 240);
     setPanel((o) => (o === name ? null : name));
   };
   const templates = getTemplates();
@@ -907,7 +907,7 @@ export function DrawingContextMenu({
       />
       <div
         className="fixed z-40 w-44 rounded-md bg-card border border-border shadow-2xl py-1"
-        style={{ left: x, top: y }}
+        style={{ left: x, top: Math.max(8, Math.min(y, chartBottom() - 260)) }}
       >
         <MenuItem icon={Settings2} label="Settings" onClick={act(onSettings)} />
         <MenuItem icon={Copy} label="Duplicate" onClick={act(onDuplicate)} />

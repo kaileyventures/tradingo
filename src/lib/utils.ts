@@ -1,6 +1,11 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 
+/** Bottom edge of the chart area: no flyout menu may cross this borderline into the bottom panel. */
+export function chartBottom(): number {
+  return document.querySelector("[data-chart-area]")?.getBoundingClientRect().bottom ?? window.innerHeight;
+}
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }

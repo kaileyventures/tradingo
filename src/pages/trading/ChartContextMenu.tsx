@@ -9,7 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { cn } from "../../lib/utils.ts";
+import { chartBottom, cn } from "../../lib/utils.ts";
 
 // ── Chart context menu (TradingView-style right-click menu) ──────────────────
 // Rendered by ChartPanel at the cursor position when the user right-clicks
@@ -153,7 +153,7 @@ export function ChartContextMenu(props: ChartContextMenuProps) {
     const rect = el.getBoundingClientRect();
     setPos({
       x: Math.min(x, window.innerWidth - rect.width - 8),
-      y: Math.min(y, window.innerHeight - rect.height - 8),
+      y: Math.max(8, Math.min(y, chartBottom() - rect.height - 8)),
     });
   }, [x, y]);
 

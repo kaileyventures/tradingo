@@ -210,7 +210,7 @@ export function TradingPage() {
         {/* Chart + Bottom Panel */}
         <div className="flex flex-col flex-1 min-w-0">
           {/* Chart Area */}
-          <div className="flex-1 min-h-[200px] relative">
+          <div data-chart-area className="flex-1 min-h-[200px] relative overflow-hidden">
             <ChartPanel
               candles={replayCandles ?? candles ?? []}
               selectedSymbol={selectedSymbol}

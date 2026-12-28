@@ -38,7 +38,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { INDICATOR_REGISTRY, type IndicatorType } from "../../lib/indicators.ts";
-import { cn, formatNumber } from "../../lib/utils.ts";
+import { cn, formatNumber, chartBottom } from "../../lib/utils.ts";
 import {
   type DrawingLine,
   type DrawingTool,
@@ -231,7 +231,7 @@ export function ChartToolbar({
             </div>
 
             {/* Desktop: absolute dropdown */}
-            <div className="hidden md:block absolute top-full left-0 z-50 mt-1 w-64 bg-card border border-border rounded-lg shadow-xl overflow-hidden">
+            <div className="hidden md:block absolute top-full left-0 z-50 mt-1 w-64 bg-card border border-border rounded-lg shadow-xl overflow-y-auto" style={{ maxHeight: Math.max(160, chartBottom() - 96) }}>
               <input
                 autoFocus
                 placeholder="Search symbols..."
@@ -346,7 +346,7 @@ export function ChartToolbar({
           </button>
 
           {showIndicatorMenu && (
-            <div className="absolute top-full left-0 z-50 mt-1 w-64 bg-card border border-border rounded-lg shadow-xl p-2 space-y-0.5">
+            <div className="absolute top-full left-0 z-50 mt-1 w-64 bg-card border border-border rounded-lg shadow-xl p-2 space-y-0.5 overflow-y-auto" style={{ maxHeight: Math.max(160, chartBottom() - 96) }}>
               {INDICATOR_REGISTRY.map((ind) => (
                 <button
                   key={ind.type}
@@ -507,7 +507,7 @@ function PluginsDropdown({
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 z-50 mt-1 bg-card border border-border rounded-lg shadow-xl py-1 min-w-[190px]">
+        <div className="absolute top-full left-0 z-50 mt-1 bg-card border border-border rounded-lg shadow-xl py-1 min-w-[190px] overflow-y-auto" style={{ maxHeight: Math.max(160, chartBottom() - 96) }}>
           {CHART_PLUGIN_ITEMS.map(({ id, icon: Icon, label }) => {
             const isOn = activePlugins.includes(id);
             return (
@@ -637,7 +637,7 @@ function DrawingToolsDropdown({
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 z-50 mt-1 bg-card border border-border rounded-lg shadow-xl py-1 min-w-[190px]">
+        <div className="absolute top-full left-0 z-50 mt-1 bg-card border border-border rounded-lg shadow-xl py-1 min-w-[190px] overflow-y-auto" style={{ maxHeight: Math.max(160, chartBottom() - 96) }}>
           {DRAWING_TOOLS.map(({ tool, icon: Icon, label, shortcut }) => (
             <button
               key={tool}

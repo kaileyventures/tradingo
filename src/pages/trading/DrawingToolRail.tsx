@@ -1,7 +1,7 @@
 import { Activity, Flag, Image, Lightbulb, Pencil, Smile, Table, AlignJustify, AlignStartHorizontal, ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpRight, AudioWaveform, Brush, ChartLine, Circle, Clock, Crosshair, Equal, Expand, Eye, EyeOff, Fan, GitFork, Grid3x3, GripVertical, Highlighter, Info, Layers, Layers3, Lock, Magnet, MessageSquare, Minus, Mountain, MousePointer2, MoveHorizontal, MoveRight, MoveUpRight, MoveVertical, Pin, Rainbow, Repeat, Route, Rows3, Ruler, Shell, Slice, Spline, Square, SquareDashed, Star, StickyNote, Tag, Trash2, TrendingUp, Triangle, Type, Unlock, Waves, Waypoints, type LucideIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useDragOffset } from "../../hooks/useDragOffset.ts";
-import { cn } from "../../lib/utils.ts";
+import { chartBottom, cn } from "../../lib/utils.ts";
 import type { DrawingLine, DrawingTool, MagnetMode } from "./constants.ts";
 
 interface ToolMeta { tool: DrawingTool; icon: LucideIcon; label: string; shortcut?: string }
@@ -147,12 +147,12 @@ function ClampFlyout({ className, children }: { className: string; children: Rea
     const el = ref.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    const overflow = r.bottom - (window.innerHeight - 8);
+    const overflow = r.bottom - (chartBottom() - 8);
     if (overflow > 0) setShift(-Math.min(overflow, Math.max(0, r.top - 8)));
   }, []);
   return (
     <div ref={ref} style={shift ? { transform: `translateY(${shift}px)` } : undefined}
-      className={cn("absolute left-full top-0 z-50 ml-1 max-h-[calc(100vh-16px)] overflow-y-auto rounded-md border border-border bg-[#1e222d] shadow-xl", className)}>
+      className={cn("absolute left-full top-0 z-50 ml-1 max-h-[calc(100%-16px)] overflow-y-auto rounded-md border border-border bg-[#1e222d] shadow-xl", className)}>
       {children}
     </div>
   );
