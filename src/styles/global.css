@@ -5,29 +5,29 @@
 @layer base {
   /* Deep dark trading theme — inspired by E8 Markets aesthetic */
   :root {
-    --background: 222 26% 10%;
+    --background: 222 24% 9%;
     --foreground: 210 20% 88%;
-    --card: 222 20% 14%;
+    --card: 222 24% 9%;
     --card-foreground: 210 20% 88%;
     --primary: 221 100% 58%;
     --primary-foreground: 220 20% 4.5%;
-    --secondary: 222 20% 14%;
+    --secondary: 222 18% 16%;
     --secondary-foreground: 210 20% 88%;
-    --muted: 222 18% 17%;
-    --muted-foreground: 215 12% 48%;
+    --muted: 222 16% 19%;
+    --muted-foreground: 220 10% 55%;
     --accent: 221 100% 58%;
     --accent-foreground: 220 20% 4.5%;
     --destructive: 0 72% 56%;
     --destructive-foreground: 210 40% 98%;
-    --border: 222 18% 19%;
-    --input: 222 20% 14%;
+    --border: 222 16% 19%;
+    --input: 222 18% 16%;
     --ring: 221 100% 58%;
-    --radius: 0.5rem;
+    --radius: 0.25rem;
     --success: 160 84% 44%;
     --warning: 38 92% 50%;
     --buy: 160 84% 44%;
     --sell: 0 72% 56%;
-    --panel-header: 222 20% 14%;
+    --panel-header: 222 18% 16%;
     --glow: 221 100% 58%;
   }
 
@@ -76,7 +76,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: -apple-system, "Trebuchet MS", Roboto, Ubuntu, sans-serif;
     font-size: 13px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;

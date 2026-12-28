@@ -154,7 +154,7 @@ export function ChartToolbar({
     : "--";
 
   return (
-    <div className="flex items-center gap-1 px-2 py-1 border-b border-border bg-card text-xs shrink-0 overflow-x-auto md:overflow-visible flex-nowrap md:flex-wrap no-scrollbar">
+    <div className="flex h-10 items-center gap-1 px-2 border-b border-border bg-card text-[13px] shrink-0 overflow-x-auto md:overflow-visible flex-nowrap no-scrollbar">
       {/* Symbol Selector — TradingView style */}
       <div className="relative shrink-0">
         <button

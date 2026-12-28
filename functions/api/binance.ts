@@ -1,17 +1,50 @@
-// Cloudflare Pages Function: Binance public data proxy.
-// data-api.binance.vision sends no CORS header, so browsers block it directly.
-const PATHS = new Set(["klines", "ticker/bookTicker"]);
-const PARAMS = ["symbol", "symbols", "interval", "limit", "startTime", "endTime"];
+// Cloudflare Pages Function: crypto public data proxy.
+// Binance vision sends no CORS header and 403s some Cloudflare IPs, so try
+// Binance, then OKX, then Coinbase server-side and normalise to Binance shape.
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "public, max-age=1" },
+  });
+
+async function get(url: string) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json() as Promise<any>;
+}
+
 export const onRequestGet = async ({ request }: { request: Request }) => {
   const u = new URL(request.url);
   const path = u.searchParams.get("path") || "klines";
-  if (!PATHS.has(path))
-    return new Response(JSON.stringify({ error: "unknown path" }), { status: 400, headers: { "content-type": "application/json" } });
-  const q = new URLSearchParams();
-  for (const p of PARAMS) { const v = u.searchParams.get(p); if (v) q.set(p, v); }
-  const r = await fetch(`https://data-api.binance.vision/api/v3/${path}?${q}`);
-  return new Response(await r.text(), {
-    status: r.status,
-    headers: { "content-type": "application/json", "cache-control": "public, max-age=1" },
-  });
+  const symbol = u.searchParams.get("symbol") || "BTCUSDT";
+  const base = symbol.replace(/USDT$/, "");
+  const interval = u.searchParams.get("interval") || "1h";
+  const limit = u.searchParams.get("limit") || "1000";
+  try {
+    if (path === "ticker/bookTicker") {
+      try {
+        return json(await get(`https://data-api.binance.vision/api/v3/ticker/bookTicker?symbol=${symbol}`));
+      } catch { /* OKX below */ }
+      try {
+        const t = (await get(`https://www.okx.com/api/v5/market/ticker?instId=${base}-USDT`)).data?.[0];
+        if (t) return json({ symbol, bidPrice: t.bidPx, askPrice: t.askPx });
+      } catch { /* Coinbase below */ }
+      const c = await get(`https://api.exchange.coinbase.com/products/${base}-USD/ticker`);
+      return json({ symbol, bidPrice: c.bid, askPrice: c.ask });
+    }
+    if (path === "klines") {
+      try {
+        return json(await get(
+          `https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`));
+      } catch { /* OKX below */ }
+      const bar = interval.replace("h", "H").replace("d", "D").replace("w", "W");
+      const rows = (await get(
+        `https://www.okx.com/api/v5/market/candles?instId=${base}-USDT&bar=${bar}&limit=${Math.min(300, +limit)}`)).data ?? [];
+      // OKX: [ts,o,h,l,c,vol,...] newest first -> Binance kline shape, oldest first.
+      return json(rows.reverse().map((k: string[]) => [+k[0], k[1], k[2], k[3], k[4], k[5]]));
+    }
+    return json({ error: "unknown path" }, 400);
+  } catch (e) {
+    return json({ error: String(e) }, 502);
+  }
 };

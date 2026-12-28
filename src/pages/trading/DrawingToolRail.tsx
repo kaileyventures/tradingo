@@ -105,11 +105,11 @@ function RailButton({
       title={title}
       onClick={onClick}
       className={cn(
-        "p-1.5 rounded hover:bg-secondary",
-        active ? "bg-primary/20 text-primary" : "text-muted-foreground",
+        "flex h-9 w-9 items-center justify-center rounded hover:bg-secondary",
+        active ? "bg-secondary text-primary" : "text-muted-foreground hover:text-foreground",
       )}
     >
-      <Icon className="h-4 w-4" />
+      <Icon className="h-[18px] w-[18px]" />
     </button>
   );
 }
@@ -210,7 +210,7 @@ export function DrawingToolRail({
         title="Show drawing tools"
         onClick={() => setHidden(false)}
         style={drag.style}
-        className="absolute left-1 top-1 z-20 rounded-md border border-border bg-card/90 p-1.5 text-muted-foreground backdrop-blur-sm hover:text-primary"
+        className="absolute left-0 top-0 z-20 flex h-full w-11 flex-col items-center border-r border-border bg-card pt-1 text-muted-foreground hover:text-primary"
       >
         <PenTool className="h-4 w-4" />
       </button>
@@ -221,7 +221,7 @@ export function DrawingToolRail({
   return (
     <>
     {favMetas.length > 0 && (
-      <div className="absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border bg-card/90 p-1 backdrop-blur-sm">
+      <div className="absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded border border-border bg-card p-0.5 shadow-lg">
         {favMetas.map((t) => (
           <RailButton key={t.tool} icon={t.icon} title={t.label}
             active={drawingTool === t.tool} onClick={() => select(t.tool)} />
@@ -231,7 +231,7 @@ export function DrawingToolRail({
     <div
       ref={ref}
       style={drag.style}
-      className="absolute left-1 top-1 z-20 flex flex-col items-center gap-0.5 rounded-md bg-card/90 border border-border p-0.5 backdrop-blur-sm"
+      className="absolute left-0 top-0 z-20 flex h-full w-11 flex-col items-center gap-0.5 overflow-y-auto no-scrollbar border-r border-border bg-card py-1"
     >
       <div
         onPointerDown={drag.onPointerDown}

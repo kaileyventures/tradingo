@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { List, Newspaper, Rows3, Wallet } from "lucide-react";
 import { MobileAccountBar, MobileTradingPanel } from "../components/MobileTradingPanel.tsx";
 import { NewsFeed as MarketNewsFeed } from "../components/TradingPowerFeatures.tsx";
 import type { IndicatorType } from "../lib/indicators.ts";
@@ -96,9 +97,10 @@ export function TradingPage() {
   >("positions");
   const [rightPanel, setRightPanel] = useState<
     "order" | "dom" | "watchlist" | "news" | "tv-analysis"
-  >("order");
+  >("watchlist");
   const [showRightPanel, setShowRightPanel] = useState(true);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+  const [bottomCollapsed, setBottomCollapsed] = useState(false);
 
   // ── Vertical resize: chart vs bottom panel ──
   const [bottomPanelHeight, setBottomPanelHeight] = useState(() => {
@@ -272,6 +274,8 @@ export function TradingPage() {
             onSelectPositionSymbol={setSelectedSymbol}
             onSelectOrderSymbol={setSelectedSymbol}
             height={bottomPanelHeight}
+            collapsed={bottomCollapsed}
+            onToggleCollapsed={() => setBottomCollapsed((v) => !v)}
             isFeedConnected={isFeedConnected}
             journalEntries={journalEntries}
             journalLoading={journalLoading}
@@ -282,6 +286,20 @@ export function TradingPage() {
         </div>
 
         {/* Right Panel */}
+        <div className="hidden md:flex order-last w-11 shrink-0 flex-col items-center gap-0.5 border-l border-border bg-card py-1">
+          {([
+            ["watchlist", List, "Watchlist"],
+            ["order", Wallet, "Order"],
+            ["dom", Rows3, "Depth of market"],
+            ["news", Newspaper, "News"],
+          ] as const).map(([key, Icon, label]) => (
+            <button key={key} title={label}
+              onClick={() => { if (showRightPanel && rightPanel === key) setShowRightPanel(false); else { setRightPanel(key); setShowRightPanel(true); } }}
+              className={"flex h-9 w-9 items-center justify-center rounded hover:bg-secondary " + (showRightPanel && rightPanel === key ? "bg-secondary text-primary" : "text-muted-foreground hover:text-foreground")}>
+              <Icon className="h-[18px] w-[18px]" />
+            </button>
+          ))}
+        </div>
         {showRightPanel && (
           <div className="hidden md:flex w-full md:w-[280px] xl:w-[320px] border-t md:border-t-0 md:border-l border-border flex-col bg-card overflow-hidden shrink-0 md:max-h-none">
             {rightPanel === "order" && (

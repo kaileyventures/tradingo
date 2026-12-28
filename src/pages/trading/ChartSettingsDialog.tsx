@@ -515,7 +515,7 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
       onClick={close}
     >
       <div
-        className="flex h-[440px] w-[560px] max-w-[94vw] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-2xl"
+        className="flex h-[520px] w-[640px] max-w-[94vw] max-h-[92vh] flex-col overflow-hidden rounded-md border border-border bg-card shadow-2xl"
         style={drag.style}
         onClick={(e) => e.stopPropagation()}
       >
@@ -533,15 +533,15 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
           </button>
         </div>
         <div className="flex min-h-0 flex-1">
-          <div className="w-36 shrink-0 border-r border-border p-2">
+          <div className="w-44 shrink-0 border-r border-border bg-secondary/40 p-2 space-y-0.5">
             {tabs.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className={cn(
-                  "flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs transition-colors",
+                  "flex w-full items-center gap-2 rounded px-3 py-2 text-left text-[13px] transition-colors",
                   tab === t.id
-                    ? "bg-primary/15 text-primary"
+                    ? "bg-secondary text-foreground font-medium"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                 )}
               >
@@ -569,7 +569,7 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
           )}
           <button
             onClick={close}
-            className="rounded bg-secondary px-3 py-1 text-xs text-foreground hover:bg-secondary/70"
+            className="rounded bg-primary px-4 py-1.5 text-[13px] font-medium text-white hover:bg-primary/90"
           >
             Ok
           </button>

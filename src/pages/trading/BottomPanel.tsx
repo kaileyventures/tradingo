@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { BookOpen, Clock, Globe, History, Newspaper, TrendingUp } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, Clock, Globe, History, Newspaper, TrendingUp } from "lucide-react";
 import { useAuthStore } from "../../services/store.tsx";
 import { useTradingStore } from "../../services/store.tsx";
 import {
@@ -57,6 +57,8 @@ export interface BottomPanelProps {
   onDeleteJournal: (id: string) => void;
   height?: number;
   isFeedConnected?: boolean;
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
 }
 
 export function BottomPanel({
@@ -76,6 +78,8 @@ export function BottomPanel({
   onDeleteJournal,
   height = 220,
   isFeedConnected = true,
+  collapsed = false,
+  onToggleCollapsed,
 }: BottomPanelProps) {
   const isDemo = useAuthStore((s) => s.isDemo);
   const cancelOrder = useCancelOrder();
@@ -204,14 +208,14 @@ export function BottomPanel({
   return (
     <div
       className="border-t border-border flex flex-col shrink-0 bg-card max-h-[150px] md:max-h-none"
-      style={{ height }}
+      style={{ height: collapsed ? 33 : height }}
     >
       {/* Tab bar */}
       <div className="flex items-center gap-0.5 px-2 py-1 border-b border-border bg-secondary text-xs overflow-x-auto no-scrollbar">
         {visibleTabs.map((t) => (
           <button
             key={t.key}
-            onClick={() => onTabChange(t.key)}
+            onClick={() => { onTabChange(t.key); if (collapsed) onToggleCollapsed?.(); }}
             className={cn(
               "flex items-center gap-1 px-2.5 py-1 rounded shrink-0 whitespace-nowrap",
               tab === t.key
@@ -247,6 +251,10 @@ export function BottomPanel({
           </div>
         )}
 
+        <button title={collapsed ? "Expand panel" : "Collapse panel"} onClick={onToggleCollapsed}
+          className="ml-auto shrink-0 rounded p-1 text-muted-foreground hover:bg-card hover:text-foreground">
+          {collapsed ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </button>
         {activeAccount &&
           (tab === "positions" || tab === "orders" || tab === "history") &&
           !(tab === "positions" && openPositions.length > 0) && (
@@ -257,7 +265,7 @@ export function BottomPanel({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-auto">
+      {!collapsed && (<div className="flex-1 overflow-auto">
         {tab === "positions" && (
           <PositionsTable
             positions={openPositions}
@@ -301,7 +309,7 @@ export function BottomPanel({
             onDeleteEntry={onDeleteJournal}
           />
         )}
-      </div>
+      </div>)}
     </div>
   );
 }
